@@ -1,0 +1,1328 @@
+{% extends "base.html" %}
+
+{% block styles %}
+<style>
+    .chat-shell {
+        display: flex;
+        height: calc(100vh - 135px);
+        min-height: 520px;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+
+    /* 좌측 사이드바 */
+    .chat-sidebar {
+        width: 320px;
+        flex-shrink: 0;
+        border-right: 1px solid #e2e8f0;
+        display: flex;
+        flex-direction: column;
+        background: #f8fafc;
+    }
+
+    .chat-sidebar-head {
+        padding: 14px 16px;
+        border-bottom: 1px solid #e2e8f0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: #ffffff;
+    }
+
+    .chat-sidebar-head h2 {
+        font-size: 15px;
+        font-weight: 700;
+        margin: 0;
+        color: #0f172a;
+    }
+
+    .chat-tabs {
+        display: flex;
+        border-bottom: 1px solid #e2e8f0;
+        background: #ffffff;
+    }
+
+    .chat-tab-btn {
+        flex: 1;
+        padding: 10px 8px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #64748b;
+        background: transparent;
+        border: none;
+        border-bottom: 2px solid transparent;
+        cursor: pointer;
+        transition: all 0.15s;
+    }
+
+    .chat-tab-btn.active {
+        color: #2563eb;
+        border-bottom-color: #2563eb;
+    }
+
+    .chat-search-box {
+        padding: 10px 12px;
+        border-bottom: 1px solid #e2e8f0;
+        background: #f8fafc;
+    }
+
+    .chat-list-scroll {
+        flex: 1;
+        overflow-y: auto;
+        padding: 6px;
+    }
+
+    .chat-room-item, .chat-member-item {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        padding: 10px 12px;
+        border-radius: 9px;
+        cursor: pointer;
+        transition: background 0.15s;
+        margin-bottom: 2px;
+    }
+
+    .chat-room-item:hover, .chat-member-item:hover {
+        background: #e2e8f066;
+    }
+
+    .chat-room-item.active {
+        background: #eff6ff;
+        border: 1px solid #bfdbfe;
+    }
+
+    .chat-avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: #2563eb;
+        color: #ffffff;
+        font-weight: 700;
+        font-size: 15px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .chat-avatar.group {
+        background: #0f766e;
+    }
+
+    .chat-item-body {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .chat-item-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        margin-bottom: 2px;
+    }
+
+    .chat-item-name {
+        font-size: 13.5px;
+        font-weight: 700;
+        color: #0f172a;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .chat-item-time {
+        font-size: 11px;
+        color: #94a3b8;
+        flex-shrink: 0;
+    }
+
+    .chat-item-sub {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+    }
+
+    .chat-item-preview {
+        font-size: 12px;
+        color: #64748b;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .chat-unread-pill {
+        background: #ef4444;
+        color: #ffffff;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 1px 7px;
+        border-radius: 999px;
+        flex-shrink: 0;
+    }
+
+    /* 우측 메인 대화 영역 */
+    .chat-main {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        background: #ffffff;
+        min-width: 0;
+    }
+
+    .chat-empty-state {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: #94a3b8;
+        text-align: center;
+        padding: 24px;
+    }
+
+    .chat-empty-state i {
+        font-size: 46px;
+        margin-bottom: 14px;
+        color: #cbd5e1;
+    }
+
+    .chat-room-header {
+        padding: 12px 18px;
+        border-bottom: 1px solid #e2e8f0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        background: #ffffff;
+    }
+
+    .chat-room-title-wrap {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+    }
+
+    .chat-room-title {
+        font-size: 15.5px;
+        font-weight: 700;
+        color: #0f172a;
+        margin: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .chat-room-meta {
+        font-size: 12px;
+        color: #64748b;
+    }
+
+    .chat-messages {
+        flex: 1;
+        overflow-y: auto;
+        padding: 18px 20px;
+        background: #f8fafc;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .chat-date-divider {
+        text-align: center;
+        margin: 8px 0;
+    }
+
+    .chat-date-divider span {
+        font-size: 11.5px;
+        color: #64748b;
+        background: #e2e8f0;
+        padding: 3px 12px;
+        border-radius: 999px;
+    }
+
+    .chat-msg-system {
+        text-align: center;
+        margin: 4px 0;
+    }
+
+    .chat-msg-system span {
+        font-size: 12px;
+        color: #64748b;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        padding: 4px 12px;
+        border-radius: 999px;
+    }
+
+    .chat-msg-row {
+        display: flex;
+        align-items: flex-end;
+        gap: 8px;
+        max-width: 78%;
+    }
+
+    .chat-msg-row.mine {
+        align-self: flex-end;
+        flex-direction: row-reverse;
+    }
+
+    .chat-msg-row.theirs {
+        align-self: flex-start;
+    }
+
+    .chat-msg-avatar {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: #64748b;
+        color: #ffffff;
+        font-size: 12px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .chat-msg-content {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+    }
+
+    .chat-msg-sender {
+        font-size: 11.5px;
+        font-weight: 600;
+        color: #475569;
+        margin-left: 2px;
+    }
+
+    .chat-bubble-wrap {
+        display: flex;
+        align-items: flex-end;
+        gap: 6px;
+    }
+
+    .chat-msg-row.mine .chat-bubble-wrap {
+        flex-direction: row-reverse;
+    }
+
+    .chat-bubble {
+        padding: 9px 13px;
+        border-radius: 14px;
+        font-size: 13.5px;
+        line-height: 1.5;
+        white-space: pre-wrap;
+        word-break: break-word;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    }
+
+    .chat-msg-row.theirs .chat-bubble {
+        background: #ffffff;
+        color: #0f172a;
+        border: 1px solid #e2e8f0;
+        border-top-left-radius: 4px;
+    }
+
+    .chat-msg-row.mine .chat-bubble {
+        background: #2563eb;
+        color: #ffffff;
+        border-top-right-radius: 4px;
+    }
+
+    .chat-msg-time {
+        font-size: 10.5px;
+        color: #94a3b8;
+        flex-shrink: 0;
+    }
+
+    .chat-composer {
+        padding: 12px 16px;
+        border-top: 1px solid #e2e8f0;
+        background: #ffffff;
+        display: flex;
+        align-items: flex-end;
+        gap: 10px;
+    }
+
+    .chat-composer textarea {
+        flex: 1;
+        resize: none;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        padding: 9px 12px;
+        font-size: 13.5px;
+        line-height: 1.45;
+        max-height: 120px;
+        outline: none;
+    }
+
+    .chat-composer textarea:focus {
+        border-color: #2563eb;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .chat-mobile-back {
+        display: none;
+    }
+
+    .chat-attach-img {
+        max-width: 260px;
+        max-height: 220px;
+        border-radius: 10px;
+        cursor: pointer;
+        display: block;
+        object-fit: cover;
+        border: 1px solid rgba(15, 23, 42, 0.1);
+    }
+
+    .chat-file-card {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 10px;
+        border-radius: 10px;
+        background: rgba(15, 23, 42, 0.04);
+        border: 1px solid rgba(15, 23, 42, 0.08);
+        min-width: 210px;
+        max-width: 300px;
+    }
+
+    .chat-msg-row.mine .chat-file-card {
+        background: rgba(255, 255, 255, 0.16);
+        border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    .chat-file-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+        background: #ffffff;
+        color: #2563eb;
+        flex-shrink: 0;
+    }
+
+    .chat-file-icon.pdf {
+        color: #dc2626;
+    }
+
+    .chat-file-info {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .chat-file-name {
+        font-size: 12.5px;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .chat-file-size {
+        font-size: 11px;
+        opacity: 0.78;
+    }
+
+    .chat-messages.drag-over {
+        outline: 2px dashed #2563eb;
+        outline-offset: -6px;
+        background: #eff6ff;
+    }
+
+    /* 다크 모드 대응 */
+    body.dark .chat-shell,
+    body.dark .chat-sidebar-head,
+    body.dark .chat-tabs,
+    body.dark .chat-main,
+    body.dark .chat-room-header,
+    body.dark .chat-composer {
+        background: #1e293b;
+        border-color: #334155;
+        color: #e2e8f0;
+    }
+
+    body.dark .chat-sidebar,
+    body.dark .chat-search-box,
+    body.dark .chat-messages {
+        background: #0f172a;
+        border-color: #334155;
+    }
+
+    body.dark .chat-sidebar-head h2,
+    body.dark .chat-item-name,
+    body.dark .chat-room-title {
+        color: #f1f5f9;
+    }
+
+    body.dark .chat-room-item.active {
+        background: #1e3a8a66;
+        border-color: #2563eb;
+    }
+
+    body.dark .chat-msg-row.theirs .chat-bubble,
+    body.dark .chat-msg-system span {
+        background: #1e293b;
+        color: #e2e8f0;
+        border-color: #334155;
+    }
+
+    body.dark .chat-composer textarea {
+        background: #0f172a;
+        color: #f1f5f9;
+        border-color: #334155;
+    }
+
+    @media (max-width: 768px) {
+        .chat-shell {
+            height: calc(100vh - 120px);
+        }
+        .chat-sidebar {
+            width: 100%;
+        }
+        .chat-shell.has-active .chat-sidebar {
+            display: none;
+        }
+        .chat-shell:not(.has-active) .chat-main {
+            display: none;
+        }
+        .chat-mobile-back {
+            display: inline-flex;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="chat-shell" id="chatShell">
+    <!-- 좌측 패널: 대화방 / 구성원 -->
+    <aside class="chat-sidebar">
+        <div class="chat-sidebar-head">
+            <h2><i class="fas fa-comments text-primary me-2"></i>팀 채팅</h2>
+            <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#groupChatModal">
+                <i class="fas fa-users me-1"></i>그룹 채팅
+            </button>
+        </div>
+        <div class="chat-tabs">
+            <button type="button" class="chat-tab-btn active" id="tabRooms" onclick="switchSidebarTab('rooms')">
+                대화방 <span class="badge bg-secondary ms-1" id="roomCountBadge">{{ rooms|length }}</span>
+            </button>
+            <button type="button" class="chat-tab-btn" id="tabMembers" onclick="switchSidebarTab('members')">
+                구성원 <span class="badge bg-secondary ms-1">{{ members|length }}</span>
+            </button>
+        </div>
+        <div class="chat-search-box">
+            <input type="search" id="chatSearchInput" class="form-control form-control-sm" placeholder="대화방 또는 이름/부서 검색..." oninput="filterSidebarList()">
+        </div>
+
+        <div class="chat-list-scroll" id="roomsListPane"></div>
+        <div class="chat-list-scroll d-none" id="membersListPane">
+            {% for m in members %}
+            <div class="chat-member-item" data-search="{{ m.name }} {{ m.dept }} {{ m.position }}" onclick="startDm({{ m.id }})">
+                <div class="chat-avatar">{{ m.name[:1] }}</div>
+                <div class="chat-item-body">
+                    <div class="chat-item-top">
+                        <span class="chat-item-name">{{ m.name }}</span>
+                        {% if m.position %}<span class="badge bg-light text-dark border">{{ m.position }}</span>{% endif %}
+                    </div>
+                    <div class="chat-item-preview">{{ m.dept or '소속 미지정' }}</div>
+                </div>
+            </div>
+            {% else %}
+            <div class="text-center text-muted py-4 small">대화 가능한 구성원이 없습니다.</div>
+            {% endfor %}
+        </div>
+    </aside>
+
+    <!-- 우측 패널: 메시지 영역 -->
+    <section class="chat-main">
+        <div class="chat-empty-state" id="chatEmptyState">
+            <i class="fas fa-comment-dots"></i>
+            <h5 class="fw-bold text-secondary mb-2">대화를 시작해 보세요</h5>
+            <p class="small mb-3">좌측의 대화방을 선택하거나 구성원 탭에서 동료를 클릭하면 1:1 대화가 시작됩니다.</p>
+            <button type="button" class="btn btn-outline-primary btn-sm" onclick="switchSidebarTab('members')">
+                <i class="fas fa-user-plus me-1"></i>구성원 선택하기
+            </button>
+        </div>
+
+        <div class="d-none flex-column h-100" id="chatActivePane">
+            <div class="chat-room-header">
+                <div class="chat-room-title-wrap">
+                    <button type="button" class="btn btn-sm btn-outline-secondary chat-mobile-back" onclick="closeMobileRoom()">
+                        <i class="fas fa-arrow-left"></i>
+                    </button>
+                    <div>
+                        <h3 class="chat-room-title" id="activeRoomTitle">-</h3>
+                        <div class="chat-room-meta" id="activeRoomMeta"></div>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#roomMembersModal" title="참여자 목록">
+                        <i class="fas fa-users me-1"></i><span id="activeMemberCount">0</span>
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-primary d-none" id="inviteMemberBtn" data-bs-toggle="modal" data-bs-target="#inviteModal" title="구성원 초대">
+                        <i class="fas fa-user-plus"></i>
+                    </button>
+                    <div class="dropdown">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="dropdown" aria-expanded="false" title="대화방 관리">
+                            <i class="fas fa-ellipsis-vertical"></i>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li>
+                                <button type="button" class="dropdown-item" onclick="hideCurrentRoom()">
+                                    <i class="fas fa-eye-slash me-2 text-secondary"></i>대화방 숨기기
+                                </button>
+                            </li>
+                            <li id="leaveRoomItem" class="d-none">
+                                <button type="button" class="dropdown-item" onclick="leaveCurrentRoom()">
+                                    <i class="fas fa-right-from-bracket me-2 text-warning"></i>대화방 나가기
+                                </button>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <button type="button" class="dropdown-item text-danger" id="deleteRoomBtn" onclick="deleteCurrentRoom()">
+                                    <i class="fas fa-trash-can me-2"></i><span id="deleteRoomLabel">대화방 삭제</span>
+                                </button>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chat-messages" id="chatMessagesBox">
+                <div class="text-center d-none" id="loadMoreWrap">
+                    <button type="button" class="btn btn-sm btn-light border" onclick="loadOlderMessages()">이전 대화 더보기</button>
+                </div>
+                <div id="chatMessagesList" class="d-flex flex-column gap-2"></div>
+            </div>
+
+            <div class="chat-composer">
+                <input type="file" id="chatFileInput" class="d-none" accept=".pdf,.png,.jpg,.jpeg,.gif,.xlsx,.xls,.docx,.doc,.pptx,.ppt,.hwp,.txt,.zip" onchange="handleChatFileSelect(event)">
+                <button type="button" class="btn btn-outline-secondary px-2" id="attachFileBtn" onclick="document.getElementById('chatFileInput').click()" title="이미지, PDF, 파일 첨부 (최대 10MB)">
+                    <i class="fas fa-paperclip"></i>
+                </button>
+                <textarea id="chatInput" rows="1" placeholder="메시지 입력 (Enter 전송, Shift+Enter 줄바꿈, 파일 드래그/이미지 붙여넣기)" maxlength="4000"></textarea>
+                <button type="button" class="btn btn-primary px-3" id="sendMsgBtn" onclick="sendMessage()">
+                    <i class="fas fa-paper-plane me-1"></i>전송
+                </button>
+            </div>
+        </div>
+    </section>
+</div>
+
+<!-- 그룹 채팅 만들기 모달 -->
+<div class="modal fade" id="groupChatModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">새 그룹 채팅방</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="닫기"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small">채팅방 이름</label>
+                    <input type="text" id="groupRoomName" class="form-control" placeholder="예: 마케팅팀 프로젝트, 경영지원 협의" maxlength="80">
+                </div>
+                <div class="mb-2">
+                    <label class="form-label fw-semibold small">초대할 구성원 선택</label>
+                    <input type="search" id="groupMemberSearch" class="form-control form-control-sm mb-2" placeholder="이름 또는 부서 검색..." oninput="filterModalMembers('groupMemberList', this.value)">
+                    <div class="border rounded p-2" style="max-height: 240px; overflow-y: auto;" id="groupMemberList">
+                        {% for m in members %}
+                        <label class="d-flex align-items-center gap-2 p-1 rounded hover-bg member-check-row" data-search="{{ m.name }} {{ m.dept }} {{ m.position }}" style="cursor:pointer;">
+                            <input type="checkbox" class="form-check-input mt-0 group-member-chk" value="{{ m.id }}">
+                            <span class="fw-semibold small">{{ m.name }}</span>
+                            <span class="text-muted small">{{ m.dept }} {{ m.position }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">취소</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="createGroupRoom()">만들기</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 참여자 목록 모달 -->
+<div class="modal fade" id="roomMembersModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-sm modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold fs-6">대화방 참여자</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="닫기"></button>
+            </div>
+            <div class="modal-body" id="roomMembersModalBody" style="max-height: 320px; overflow-y: auto;"></div>
+        </div>
+    </div>
+</div>
+
+<!-- 그룹 채팅 초대 모달 -->
+<div class="modal fade" id="inviteModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">구성원 초대</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="닫기"></button>
+            </div>
+            <div class="modal-body">
+                <input type="search" class="form-control form-control-sm mb-2" placeholder="이름 또는 부서 검색..." oninput="filterModalMembers('inviteMemberList', this.value)">
+                <div class="border rounded p-2" style="max-height: 240px; overflow-y: auto;" id="inviteMemberList"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">취소</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="submitInviteMembers()">초대하기</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 이미지 미리보기 모달 -->
+<div class="modal fade" id="imagePreviewModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content bg-dark border-0">
+            <div class="modal-header border-0 py-2">
+                <span class="text-white small fw-semibold" id="imagePreviewName"></span>
+                <div class="d-flex align-items-center gap-2 ms-auto">
+                    <a href="#" id="imagePreviewDownload" download class="btn btn-sm btn-outline-light"><i class="fas fa-download me-1"></i>저장</a>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="닫기"></button>
+                </div>
+            </div>
+            <div class="modal-body text-center p-2">
+                <img src="" id="imagePreviewSrc" alt="미리보기" style="max-width:100%; max-height:78vh; border-radius:8px;">
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const CURRENT_USER_ID = {{ current_user_id }};
+const CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]')?.content || "";
+const ALL_MEMBERS = {{ members | tojson }};
+let roomsState = {{ rooms | tojson }};
+let activeRoomId = {{ initial_room_id }};
+let activeRoomMeta = null;
+let activeRoomMembers = [];
+let renderedMessages = [];
+let lastMessageId = 0;
+let earliestMessageId = 0;
+let hasMoreMessages = false;
+let pollTimer = null;
+
+function escapeHtml(str) {
+    return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function formatShortTime(dtStr) {
+    if (!dtStr) return '';
+    const today = new Date();
+    const ymd = today.toISOString().slice(0, 10);
+    if (dtStr.slice(0, 10) === ymd) {
+        return dtStr.slice(11, 16);
+    }
+    return dtStr.slice(5, 10).replace('-', '/');
+}
+
+function formatDateHeading(ymd) {
+    if (!ymd) return '';
+    const [y, m, d] = ymd.split('-');
+    return `${y}년 ${parseInt(m, 10)}월 ${parseInt(d, 10)}일`;
+}
+
+function updateGlobalBadges(totalUnread) {
+    const topBadge = document.getElementById('chatUnreadBadge');
+    const sideBadge = document.getElementById('sidebarChatBadge');
+    if (topBadge) {
+        topBadge.textContent = totalUnread;
+        topBadge.style.display = totalUnread > 0 ? '' : 'none';
+    }
+    if (sideBadge) {
+        sideBadge.textContent = totalUnread;
+        sideBadge.style.display = totalUnread > 0 ? '' : 'none';
+    }
+}
+
+function renderRoomsList() {
+    const container = document.getElementById('roomsListPane');
+    const q = (document.getElementById('chatSearchInput').value || '').trim().toLowerCase();
+    document.getElementById('roomCountBadge').textContent = roomsState.length;
+
+    const filtered = roomsState.filter(r => {
+        if (!q) return true;
+        return (r.display_name || '').toLowerCase().includes(q) || (r.last_message || '').toLowerCase().includes(q);
+    });
+
+    if (filtered.length === 0) {
+        container.innerHTML = `<div class="text-center text-muted py-4 small">${q ? '검색 결과가 없습니다.' : '참여 중인 대화방이 없습니다.<br>구성원 탭에서 대화를 시작해 보세요.'}</div>`;
+        return;
+    }
+
+    container.innerHTML = filtered.map(r => {
+        const isActive = r.id === activeRoomId;
+        const avatarClass = r.room_type === 'group' ? 'chat-avatar group' : 'chat-avatar';
+        const avatarText = r.room_type === 'group' ? '<i class="fas fa-users"></i>' : escapeHtml((r.display_name || '?').slice(0, 1));
+        const unreadHtml = r.unread_count > 0 ? `<span class="chat-unread-pill">${r.unread_count}</span>` : '';
+        const preview = r.last_message ? escapeHtml(r.last_message) : '<span class="fst-italic">대화를 시작해 보세요</span>';
+        const subMeta = r.room_type === 'group' ? ` (${r.member_count})` : '';
+        return `
+            <div class="chat-room-item ${isActive ? 'active' : ''}" onclick="openRoom(${r.id})">
+                <div class="${avatarClass}">${avatarText}</div>
+                <div class="chat-item-body">
+                    <div class="chat-item-top">
+                        <span class="chat-item-name">${escapeHtml(r.display_name)}${subMeta}</span>
+                        <span class="chat-item-time">${formatShortTime(r.last_message_at)}</span>
+                    </div>
+                    <div class="chat-item-sub">
+                        <span class="chat-item-preview">${preview}</span>
+                        ${unreadHtml}
+                    </div>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+function switchSidebarTab(tab) {
+    const isRooms = tab === 'rooms';
+    document.getElementById('tabRooms').classList.toggle('active', isRooms);
+    document.getElementById('tabMembers').classList.toggle('active', !isRooms);
+    document.getElementById('roomsListPane').classList.toggle('d-none', !isRooms);
+    document.getElementById('membersListPane').classList.toggle('d-none', isRooms);
+    filterSidebarList();
+}
+
+function filterSidebarList() {
+    if (!document.getElementById('roomsListPane').classList.contains('d-none')) {
+        renderRoomsList();
+    } else {
+        const q = (document.getElementById('chatSearchInput').value || '').trim().toLowerCase();
+        document.querySelectorAll('#membersListPane .chat-member-item').forEach(el => {
+            const txt = (el.dataset.search || '').toLowerCase();
+            el.classList.toggle('d-none', q && !txt.includes(q));
+        });
+    }
+}
+
+function filterModalMembers(containerId, query) {
+    const q = (query || '').trim().toLowerCase();
+    document.querySelectorAll(`#${containerId} .member-check-row`).forEach(el => {
+        const txt = (el.dataset.search || '').toLowerCase();
+        el.classList.toggle('d-none', q && !txt.includes(q));
+    });
+}
+
+async function startDm(targetUserId) {
+    try {
+        const res = await fetch('/chat/api/rooms/dm', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': CSRF_TOKEN },
+            body: JSON.stringify({ target_user_id: targetUserId })
+        });
+        const data = await res.json();
+        if (data.ok && data.room_id) {
+            await refreshRooms();
+            switchSidebarTab('rooms');
+            await openRoom(data.room_id);
+        } else {
+            alert(data.detail || data.message || '대화방을 열 수 없습니다.');
+        }
+    } catch (e) {
+        alert('요청 중 오류가 발생했습니다.');
+    }
+}
+
+async function createGroupRoom() {
+    const name = document.getElementById('groupRoomName').value.trim();
+    const memberIds = Array.from(document.querySelectorAll('.group-member-chk:checked')).map(el => parseInt(el.value, 10));
+    if (!name) {
+        alert('채팅방 이름을 입력해 주세요.');
+        return;
+    }
+    if (memberIds.length === 0) {
+        alert('최소 1명 이상의 구성원을 선택해 주세요.');
+        return;
+    }
+    try {
+        const res = await fetch('/chat/api/rooms/group', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': CSRF_TOKEN },
+            body: JSON.stringify({ name, member_ids: memberIds })
+        });
+        const data = await res.json();
+        if (data.ok && data.room_id) {
+            bootstrap.Modal.getInstance(document.getElementById('groupChatModal'))?.hide();
+            document.getElementById('groupRoomName').value = '';
+            document.querySelectorAll('.group-member-chk').forEach(c => { c.checked = false; });
+            await refreshRooms();
+            switchSidebarTab('rooms');
+            await openRoom(data.room_id);
+        } else {
+            alert(data.message || data.detail || '그룹 채팅 생성에 실패했습니다.');
+        }
+    } catch (e) {
+        alert('요청 중 오류가 발생했습니다.');
+    }
+}
+
+async function refreshRooms() {
+    const res = await fetch('/chat/api/rooms');
+    const data = await res.json();
+    if (data.ok) {
+        roomsState = data.rooms;
+        renderRoomsList();
+        updateGlobalBadges(roomsState.reduce((acc, r) => acc + (r.unread_count || 0), 0));
+    }
+}
+
+async function openRoom(roomId) {
+    activeRoomId = roomId;
+    document.getElementById('chatShell').classList.add('has-active');
+    document.getElementById('chatEmptyState').classList.add('d-none');
+    document.getElementById('chatActivePane').classList.remove('d-none');
+    document.getElementById('chatActivePane').classList.add('d-flex');
+
+    const res = await fetch(`/chat/api/rooms/${roomId}/messages`);
+    const data = await res.json();
+    if (!data.ok) {
+        alert(data.detail || '대화 내용을 불러올 수 없습니다.');
+        return;
+    }
+
+    activeRoomMeta = data.room;
+    activeRoomMembers = data.members || [];
+    renderedMessages = data.messages || [];
+    hasMoreMessages = Boolean(data.has_more);
+    earliestMessageId = renderedMessages.length ? renderedMessages[0].id : 0;
+    lastMessageId = renderedMessages.length ? renderedMessages[renderedMessages.length - 1].id : 0;
+
+    renderActiveRoomHeader();
+    renderMessages(true);
+
+    // 읽음 반영 후 목록 갱신
+    const roomObj = roomsState.find(r => r.id === roomId);
+    if (roomObj) roomObj.unread_count = 0;
+    renderRoomsList();
+    updateGlobalBadges(roomsState.reduce((acc, r) => acc + (r.unread_count || 0), 0));
+    document.getElementById('chatInput').focus();
+}
+
+function closeMobileRoom() {
+    document.getElementById('chatShell').classList.remove('has-active');
+}
+
+function renderActiveRoomHeader() {
+    if (!activeRoomMeta) return;
+    document.getElementById('activeRoomTitle').textContent = activeRoomMeta.display_name;
+    const isGroup = activeRoomMeta.room_type === 'group';
+    document.getElementById('activeRoomMeta').textContent = isGroup
+        ? `그룹 채팅 · 참여자 ${activeRoomMembers.length}명`
+        : [activeRoomMeta.peer_dept, activeRoomMeta.peer_position].filter(Boolean).join(' · ');
+    document.getElementById('activeMemberCount').textContent = activeRoomMembers.length;
+    document.getElementById('inviteMemberBtn').classList.toggle('d-none', !isGroup);
+    document.getElementById('leaveRoomItem').classList.toggle('d-none', !isGroup);
+    const deleteLabel = isGroup
+        ? (activeRoomMeta.is_owner ? '대화방 삭제 (전체)' : '대화방 나가기')
+        : '대화방 삭제 (대화 지우기)';
+    document.getElementById('deleteRoomLabel').textContent = deleteLabel;
+
+    // 참여자 모달 내용 업데이트
+    document.getElementById('roomMembersModalBody').innerHTML = activeRoomMembers.map(m => `
+        <div class="d-flex align-items-center justify-content-between py-2 border-bottom">
+            <div class="d-flex align-items-center gap-2">
+                <div class="chat-avatar" style="width:30px;height:30px;font-size:12px;">${escapeHtml(m.name.slice(0, 1))}</div>
+                <div>
+                    <div class="fw-semibold small">${escapeHtml(m.name)}${m.id === CURRENT_USER_ID ? ' <span class="text-primary">(나)</span>' : ''}</div>
+                    <div class="text-muted" style="font-size:11px;">${escapeHtml(m.dept || '')} ${escapeHtml(m.position || '')}</div>
+                </div>
+            </div>
+        </div>
+    `).join('');
+
+    // 초대 모달 목록 업데이트
+    const currentIds = new Set(activeRoomMembers.map(m => m.id));
+    const candidates = ALL_MEMBERS.filter(m => !currentIds.has(m.id));
+    document.getElementById('inviteMemberList').innerHTML = candidates.length ? candidates.map(m => `
+        <label class="d-flex align-items-center gap-2 p-1 rounded member-check-row" data-search="${escapeHtml(m.name)} ${escapeHtml(m.dept)} ${escapeHtml(m.position)}" style="cursor:pointer;">
+            <input type="checkbox" class="form-check-input mt-0 invite-member-chk" value="${m.id}">
+            <span class="fw-semibold small">${escapeHtml(m.name)}</span>
+            <span class="text-muted small">${escapeHtml(m.dept || '')} ${escapeHtml(m.position || '')}</span>
+        </label>
+    `).join('') : '<div class="text-center text-muted small py-3">초대할 수 있는 추가 구성원이 없습니다.</div>';
+}
+
+function formatBytes(bytes) {
+    if (!bytes) return '';
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function openImagePreview(url, name) {
+    document.getElementById('imagePreviewSrc').src = url;
+    document.getElementById('imagePreviewName').textContent = name || '이미지';
+    const dl = document.getElementById('imagePreviewDownload');
+    dl.href = url;
+    dl.setAttribute('download', name || 'image');
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('imagePreviewModal')).show();
+}
+
+function renderBubbleBody(msg) {
+    const textHtml = msg.body ? `<div>${escapeHtml(msg.body)}</div>` : '';
+    if (!msg.file_path) {
+        return escapeHtml(msg.body);
+    }
+    const url = `/files/chat/${encodeURIComponent(msg.file_path)}`;
+    const fname = escapeHtml(msg.file_name || '첨부파일');
+    if (msg.file_kind === 'image') {
+        return `
+            <img src="${url}" alt="${fname}" class="chat-attach-img" onclick="openImagePreview('${url}', '${fname}')">
+            ${msg.body ? `<div class="mt-1">${escapeHtml(msg.body)}</div>` : ''}
+        `;
+    }
+    const isPdf = msg.file_kind === 'pdf';
+    const iconCls = isPdf ? 'fa-file-pdf' : 'fa-file-lines';
+    const iconWrapCls = isPdf ? 'chat-file-icon pdf' : 'chat-file-icon';
+    const sizeText = formatBytes(msg.file_size);
+    return `
+        <div class="chat-file-card">
+            <div class="${iconWrapCls}"><i class="fas ${iconCls}"></i></div>
+            <div class="chat-file-info">
+                <div class="chat-file-name" title="${fname}">${fname}</div>
+                <div class="chat-file-size">${isPdf ? 'PDF' : '파일'}${sizeText ? ' · ' + sizeText : ''}</div>
+            </div>
+            <div class="d-flex flex-column gap-1">
+                ${isPdf ? `<a href="${url}" target="_blank" rel="noopener" class="btn btn-xs btn-light border py-0 px-2" style="font-size:11px;">열기</a>` : ''}
+                <a href="${url}" download="${fname}" class="btn btn-xs btn-light border py-0 px-2" style="font-size:11px;">저장</a>
+            </div>
+        </div>
+        ${textHtml ? `<div class="mt-1">${textHtml}</div>` : ''}
+    `;
+}
+
+function renderMessages(scrollToBottom) {
+    const box = document.getElementById('chatMessagesBox');
+    const list = document.getElementById('chatMessagesList');
+    document.getElementById('loadMoreWrap').classList.toggle('d-none', !hasMoreMessages);
+
+    let lastDate = '';
+    const html = renderedMessages.map(msg => {
+        let dateHtml = '';
+        const ymd = (msg.created_at || '').slice(0, 10);
+        if (ymd && ymd !== lastDate) {
+            lastDate = ymd;
+            dateHtml = `<div class="chat-date-divider"><span>${formatDateHeading(ymd)}</span></div>`;
+        }
+        if (msg.msg_type === 'system') {
+            return `${dateHtml}<div class="chat-msg-system"><span>${escapeHtml(msg.body)}</span></div>`;
+        }
+        const mine = msg.sender_id === CURRENT_USER_ID;
+        const timeText = (msg.created_at || '').slice(11, 16);
+        const avatarHtml = mine ? '' : `<div class="chat-msg-avatar">${escapeHtml((msg.sender_name || '?').slice(0, 1))}</div>`;
+        const senderHtml = mine ? '' : `<div class="chat-msg-sender">${escapeHtml(msg.sender_name)}</div>`;
+        return `
+            ${dateHtml}
+            <div class="chat-msg-row ${mine ? 'mine' : 'theirs'}">
+                ${avatarHtml}
+                <div class="chat-msg-content">
+                    ${senderHtml}
+                    <div class="chat-bubble-wrap">
+                        <div class="chat-bubble">${renderBubbleBody(msg)}</div>
+                        <span class="chat-msg-time">${timeText}</span>
+                    </div>
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    list.innerHTML = html;
+    if (scrollToBottom) {
+        box.scrollTop = box.scrollHeight;
+    }
+}
+
+async function loadOlderMessages() {
+    if (!activeRoomId || !earliestMessageId) return;
+    const box = document.getElementById('chatMessagesBox');
+    const prevHeight = box.scrollHeight;
+    const res = await fetch(`/chat/api/rooms/${activeRoomId}/messages?before_id=${earliestMessageId}`);
+    const data = await res.json();
+    if (data.ok && data.messages.length) {
+        renderedMessages = [...data.messages, ...renderedMessages];
+        earliestMessageId = renderedMessages[0].id;
+        hasMoreMessages = Boolean(data.has_more);
+        renderMessages(false);
+        box.scrollTop = box.scrollHeight - prevHeight;
+    } else {
+        hasMoreMessages = false;
+        document.getElementById('loadMoreWrap').classList.add('d-none');
+    }
+}
+
+async function sendMessage() {
+    if (!activeRoomId) return;
+    const input = document.getElementById('chatInput');
+    const body = input.value.trim();
+    if (!body) return;
+
+    const btn = document.getElementById('sendMsgBtn');
+    btn.disabled = true;
+    try {
+        const res = await fetch(`/chat/api/rooms/${activeRoomId}/messages`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': CSRF_TOKEN },
+            body: JSON.stringify({ body })
+        });
+        const data = await res.json();
+        if (data.ok && data.message) {
+            input.value = '';
+            input.style.height = 'auto';
+            if (!renderedMessages.some(m => m.id === data.message.id)) {
+                renderedMessages.push(data.message);
+                lastMessageId = Math.max(lastMessageId, data.message.id);
+                if (!earliestMessageId) earliestMessageId = data.message.id;
+                renderMessages(true);
+            }
+            await refreshRooms();
+        } else {
+            alert(data.message || data.detail || '메시지 전송에 실패했습니다.');
+        }
+    } catch (e) {
+        alert('전송 중 통신 오류가 발생했습니다.');
+    } finally {
+        btn.disabled = false;
+        input.focus();
+    }
+}
+
+async function submitInviteMembers() {
+    if (!activeRoomId) return;
+    const userIds = Array.from(document.querySelectorAll('.invite-member-chk:checked')).map(el => parseInt(el.value, 10));
+    if (userIds.length === 0) {
+        alert('초대할 구성원을 선택해 주세요.');
+        return;
+    }
+    const res = await fetch(`/chat/api/rooms/${activeRoomId}/members`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': CSRF_TOKEN },
+        body: JSON.stringify({ user_ids: userIds })
+    });
+    const data = await res.json();
+    if (data.ok) {
+        bootstrap.Modal.getInstance(document.getElementById('inviteModal'))?.hide();
+        await openRoom(activeRoomId);
+    } else {
+        alert(data.message || data.detail || '초대에 실패했습니다.');
+    }
+}
+
+function resetActiveRoomView() {
+    activeRoomId = 0;
+    activeRoomMeta = null;
+    renderedMessages = [];
+    lastMessageId = 0;
+    earliestMessageId = 0;
+    document.getElementById('chatShell').classList.remove('has-active');
+    document.getElementById('chatActivePane').classList.add('d-none');
+    document.getElementById('chatEmptyState').classList.remove('d-none');
+}
+
+async function hideCurrentRoom() {
+    if (!activeRoomId) return;
+    const res = await fetch(`/chat/api/rooms/${activeRoomId}/hide`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': CSRF_TOKEN }
+    });
+    const data = await res.json();
+    if (data.ok) {
+        resetActiveRoomView();
+        await refreshRooms();
+    } else {
+        alert(data.message || data.detail || '대화방 숨기기에 실패했습니다.');
+    }
+}
+
+async function deleteCurrentRoom() {
+    if (!activeRoomId || !activeRoomMeta) return;
+    const isGroup = activeRoomMeta.room_type === 'group';
+    const msg = isGroup
+        ? (activeRoomMeta.is_owner
+            ? '이 그룹 채팅방과 모든 대화·파일을 영구 삭제하시겠습니까?'
+            : '이 그룹 채팅방에서 나가시겠습니까?')
+        : '대화방을 목록에서 삭제하고 이전 대화 내역을 비우시겠습니까?\n(상대방의 대화 내역은 유지되며, 새 메시지가 오면 다시 표시됩니다.)';
+    if (!confirm(msg)) return;
+
+    const res = await fetch(`/chat/api/rooms/${activeRoomId}/delete`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': CSRF_TOKEN }
+    });
+    const data = await res.json();
+    if (data.ok) {
+        resetActiveRoomView();
+        await refreshRooms();
+    } else {
+        alert(data.message || data.detail || '대화방 삭제에 실패했습니다.');
+    }
+}
+
+async function leaveCurrentRoom() {
+    if (!activeRoomId) return;
+    if (!confirm('이 그룹 채팅방을 나가시겠습니까?')) return;
+    const res = await fetch(`/chat/api/rooms/${activeRoomId}/leave`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': CSRF_TOKEN }
+    });
+    const data = await res.json();
+    if (data.ok) {
+        resetActiveRoomView();
+        await refreshRooms();
+    } else {
+        alert(data.message || data.detail || '대화방 나가기에 실패했습니다.');
+    }
+}
+
+async function uploadChatFile(file) {
+    if (!activeRoomId || !file) return;
+    const attachBtn = document.getElementById('attachFileBtn');
+    const input = document.getElementById('chatInput');
+    attachBtn.disabled = true;
+
+    const fd = new FormData();
+    fd.append('csrf_token', CSRF_TOKEN);
+    fd.append('file', file);
+    fd.append('body', input.value.trim());
+
+    try {
+        const res = await fetch(`/chat/api/rooms/${activeRoomId}/files`, {
+            method: 'POST',
+            body: fd
+        });
+        const data = await res.json();
+        if (data.ok && data.message) {
+            input.value = '';
+            input.style.height = 'auto';
+            if (!renderedMessages.some(m => m.id === data.message.id)) {
+                renderedMessages.push(data.message);
+                lastMessageId = Math.max(lastMessageId, data.message.id);
+                if (!earliestMessageId) earliestMessageId = data.message.id;
+                renderMessages(true);
+            }
+            await refreshRooms();
+        } else {
+            alert(data.error || data.message || data.detail || '파일 전송에 실패했습니다.');
+        }
+    } catch (e) {
+        alert('파일 업로드 중 오류가 발생했습니다.');
+    } finally {
+        attachBtn.disabled = false;
+    }
+}
+
+function handleChatFileSelect(e) {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (file) uploadChatFile(file);
+}
+
+async function pollUpdates() {
+    if (document.visibilityState !== 'visible') return;
+    try {
+        const res = await fetch(`/chat/api/poll?room_id=${activeRoomId}&after_id=${lastMessageId}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!data.ok) return;
+
+        roomsState = data.rooms || roomsState;
+        renderRoomsList();
+        updateGlobalBadges(data.total_unread || 0);
+
+        if (activeRoomId && data.new_messages && data.new_messages.length) {
+            const box = document.getElementById('chatMessagesBox');
+            const nearBottom = (box.scrollHeight - box.scrollTop - box.clientHeight) < 120;
+            let added = false;
+            data.new_messages.forEach(msg => {
+                if (!renderedMessages.some(m => m.id === msg.id)) {
+                    renderedMessages.push(msg);
+                    lastMessageId = Math.max(lastMessageId, msg.id);
+                    added = true;
+                }
+            });
+            if (added) {
+                renderMessages(nearBottom);
+            }
+        }
+    } catch (e) {
+        // 일시적 네트워크 오류 무시
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    renderRoomsList();
+    const input = document.getElementById('chatInput');
+    input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+            e.preventDefault();
+            sendMessage();
+        }
+    });
+    input.addEventListener('input', () => {
+        input.style.height = 'auto';
+        input.style.height = Math.min(input.scrollHeight, 120) + 'px';
+    });
+
+    // 클립보드 이미지 붙여넣기 업로드
+    input.addEventListener('paste', (e) => {
+        const items = e.clipboardData?.items || [];
+        for (const item of items) {
+            if (item.type && item.type.startsWith('image/')) {
+                const file = item.getAsFile();
+                if (file) {
+                    e.preventDefault();
+                    uploadChatFile(file);
+                    break;
+                }
+            }
+        }
+    });
+
+    // 드래그 앤 드롭 파일 업로드
+    const msgBox = document.getElementById('chatMessagesBox');
+    msgBox.addEventListener('dragover', (e) => {
+        if (!activeRoomId) return;
+        e.preventDefault();
+        msgBox.classList.add('drag-over');
+    });
+    msgBox.addEventListener('dragleave', () => {
+        msgBox.classList.remove('drag-over');
+    });
+    msgBox.addEventListener('drop', (e) => {
+        e.preventDefault();
+        msgBox.classList.remove('drag-over');
+        if (!activeRoomId) return;
+        const file = e.dataTransfer?.files?.[0];
+        if (file) uploadChatFile(file);
+    });
+
+    if (activeRoomId > 0) {
+        openRoom(activeRoomId);
+    }
+    pollTimer = setInterval(pollUpdates, 2500);
+});
+</script>
+{% endblock %}

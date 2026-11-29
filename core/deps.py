@@ -127,7 +127,8 @@ def check_idle(request: Request):
         log.info("timeout: user=%s idle=%.0fs", request.session.get("id"), now - last)
         request.session.clear()
         raise AuthRedirect("/login?error=timeout")
-    request.session["last_seen"] = now
+    if request.url.path != "/chat/api/poll":
+        request.session["last_seen"] = now
 
 
 def retired(conn, uid):

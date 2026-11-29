@@ -79,6 +79,7 @@ from routers.labor_contract import router as labor_contract_router
 from routers.help import router as help_router
 from routers.cardnews import router as cardnews_router
 from routers.banner import router as banner_router
+from routers.chat import router as chat_router, get_total_chat_unread
 from init_db import init_db
 
 
@@ -161,6 +162,7 @@ async def inject_nav_counts(request: Request, call_next):
                 ).fetchone()[0]
 
                 request.state.notif_count = get_unread_count(conn, uid)
+                request.state.unread_chat = get_total_chat_unread(conn, uid)
 
                 row = conn.execute(
                     "SELECT accessibility_settings FROM users WHERE id=?", (uid,)
@@ -171,10 +173,12 @@ async def inject_nav_counts(request: Request, call_next):
         else:
             request.state.unread_messages = 0
             request.state.notif_count = 0
+            request.state.unread_chat = 0
             request.state.accessibility = {}
     else:
         request.state.unread_messages = 0
         request.state.notif_count = 0
+        request.state.unread_chat = 0
         request.state.accessibility = {}
 
     # 저장값에 없는 키(head_mouse 등)는 기본값으로
@@ -258,3 +262,4 @@ app.include_router(labor_contract_router)
 app.include_router(help_router)
 app.include_router(cardnews_router)
 app.include_router(banner_router)
+app.include_router(chat_router)

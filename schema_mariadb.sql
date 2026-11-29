@@ -393,6 +393,43 @@ CREATE TABLE `certificate_requests` (
     `issued_by` INT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+DROP TABLE IF EXISTS `chat_members`;
+CREATE TABLE `chat_members` (
+    `room_id` BIGINT NOT NULL,
+    `user_id` BIGINT NOT NULL,
+    `last_read_id` BIGINT NOT NULL DEFAULT 0,
+    `joined_at` VARCHAR(255) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `is_hidden` TINYINT(1) NOT NULL DEFAULT 0,
+    `cleared_before_id` BIGINT NOT NULL DEFAULT 0,
+    PRIMARY KEY (`room_id`, `user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `chat_messages`;
+CREATE TABLE `chat_messages` (
+    `id` BIGINT AUTO_INCREMENT PRIMARY KEY,
+    `room_id` BIGINT NOT NULL,
+    `sender_id` BIGINT NOT NULL,
+    `sender_name` VARCHAR(255) NOT NULL DEFAULT '',
+    `msg_type` VARCHAR(255) NOT NULL DEFAULT 'text',
+    `body` TEXT NOT NULL,
+    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `file_name` VARCHAR(255) NOT NULL DEFAULT '',
+    `file_path` VARCHAR(255) NOT NULL DEFAULT '',
+    `file_size` INT NOT NULL DEFAULT 0,
+    `file_kind` VARCHAR(255) NOT NULL DEFAULT ''
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `chat_rooms`;
+CREATE TABLE `chat_rooms` (
+    `id` BIGINT AUTO_INCREMENT PRIMARY KEY,
+    `name` VARCHAR(100) NOT NULL DEFAULT '',
+    `room_type` VARCHAR(255) NOT NULL DEFAULT 'dm',
+    `dm_key` VARCHAR(255) DEFAULT NULL,
+    `created_by` INT,
+    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 DROP TABLE IF EXISTS `client_companies`;
 CREATE TABLE `client_companies` (
     `id` BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -2069,5 +2106,8 @@ CREATE INDEX `idx_recurring_company` ON `recurring_slips` (`company_id`, `status
 CREATE INDEX `idx_re_approp_book` ON `re_appropriations` (`company_id`, `year`);
 CREATE INDEX `idx_card_txns_book` ON `card_txns` (`company_id`);
 CREATE INDEX `idx_budget_changes_book` ON `budget_changes` (`company_id`, `dept`, `account_code`, `year`, `month`);
+CREATE UNIQUE INDEX `idx_chat_rooms_dm_key` ON `chat_rooms` (`dm_key`);
+CREATE INDEX `idx_chat_members_user_id` ON `chat_members` (`user_id`, `room_id`);
+CREATE INDEX `idx_chat_messages_room_id` ON `chat_messages` (`room_id`, `id`);
 
 SET FOREIGN_KEY_CHECKS = 1;

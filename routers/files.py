@@ -10,7 +10,7 @@ from core.deps import require_login, get_db
 router = APIRouter()
 
 BASE = pathlib.Path("var/uploads").resolve()
-AREAS = {"erp", "deliverables", "jobs", "work_requests", "appeal", "leave", "certs", "partners", "employee"}
+AREAS = {"erp", "deliverables", "jobs", "work_requests", "appeal", "leave", "certs", "partners", "employee", "chat"}
 
 
 def _client_company(conn, uid):
@@ -141,6 +141,18 @@ def _allowed(conn, area, name, user):
         ).fetchone()
         return bool(row and row["company_id"] == book_of(conn, user))
 
+    if area == "chat":
+        row = conn.execute(
+            "SELECT room_id FROM chat_messages WHERE file_path=?",
+            (name,),
+        ).fetchone()
+        if not row:
+            return False
+        return bool(conn.execute(
+            "SELECT 1 FROM chat_members WHERE room_id=? AND user_id=?",
+            (row["room_id"], user["id"]),
+        ).fetchone())
+
     return False
 
 
@@ -162,4 +174,13 @@ async def serve_file(area: str, name: str, user=Depends(require_login), conn=Dep
                   company_id=f["company_id"])
         conn.commit()
         return FileResponse(path, filename=f["name"])
+    if area == "chat":
+        msg = conn.execute(
+            "SELECT file_name FROM chat_messages WHERE file_path=?", (name,)
+        ).fetchone()
+        if msg and msg["file_name"]:
+            ext = pathlib.Path(name).suffix.lower()
+            if ext in (".png", ".jpg", ".jpeg", ".gif", ".pdf"):
+                return FileResponse(path, filename=msg["file_name"], content_disposition_type="inline")
+            return FileResponse(path, filename=msg["file_name"])
     return FileResponse(path)
