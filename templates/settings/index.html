@@ -1,0 +1,481 @@
+{% extends "base.html" %}
+
+{% block styles %}
+<style>
+    .settings-wrap {
+        display: flex;
+        gap: 20px;
+        align-items: flex-start;
+    }
+    .settings-nav {
+        width: 230px;
+        flex-shrink: 0;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 8px;
+    }
+    .settings-nav-btn {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 12px;
+        border: none;
+        background: transparent;
+        border-radius: 8px;
+        font-size: 13.5px;
+        font-weight: 600;
+        color: #475569;
+        text-align: left;
+        cursor: pointer;
+        transition: all 0.15s;
+    }
+    .settings-nav-btn:hover {
+        background: #f1f5f9;
+        color: #0f172a;
+    }
+    .settings-nav-btn.active {
+        background: #eff6ff;
+        color: #2563eb;
+    }
+    .settings-panel {
+        flex: 1;
+        min-width: 0;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 22px 24px;
+    }
+    .setting-section-title {
+        font-size: 15px;
+        font-weight: 700;
+        color: #0f172a;
+        margin-bottom: 4px;
+    }
+    .setting-section-desc {
+        font-size: 12.5px;
+        color: #64748b;
+        margin-bottom: 16px;
+    }
+    .setting-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 12px 0;
+        border-bottom: 1px solid #f1f5f9;
+    }
+    .setting-row:last-child {
+        border-bottom: none;
+    }
+    .setting-label {
+        font-size: 13.5px;
+        font-weight: 600;
+        color: #1e293b;
+    }
+    .setting-help {
+        font-size: 12px;
+        color: #64748b;
+        margin-top: 2px;
+    }
+    .admin-shortcut-card {
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 14px 16px;
+        background: #f8fafc;
+        transition: border-color 0.15s;
+    }
+    .admin-shortcut-card:hover {
+        border-color: #93c5fd;
+    }
+    body.dark .settings-nav,
+    body.dark .settings-panel {
+        background: #1e293b;
+        border-color: #334155;
+        color: #e2e8f0;
+    }
+    body.dark .setting-section-title,
+    body.dark .setting-label {
+        color: #f1f5f9;
+    }
+    body.dark .setting-row {
+        border-color: #334155;
+    }
+    body.dark .settings-nav-btn.active {
+        background: #1e3a8a66;
+        color: #93c5fd;
+    }
+    body.dark .admin-shortcut-card {
+        background: #0f172a;
+        border-color: #334155;
+    }
+    @media (max-width: 768px) {
+        .settings-wrap {
+            flex-direction: column;
+        }
+        .settings-nav {
+            width: 100%;
+            display: flex;
+            overflow-x: auto;
+            gap: 4px;
+        }
+        .settings-nav-btn {
+            white-space: nowrap;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block toolbar_actions %}
+<button type="button" class="btn btn-primary btn-sm" id="saveSettingsBtn" onclick="saveAllSettings()">
+    <i class="fas fa-floppy-disk me-1"></i>설정 저장
+</button>
+{% endblock %}
+
+{% block content %}
+<div class="alert alert-light border d-flex align-items-center justify-content-between py-2 px-3 mb-3 small">
+    <div>
+        <i class="fas fa-shield-halved text-primary me-2"></i>
+        <strong>관리자 전용 설정</strong> —
+        {% if user_role == 'platform_staff' %}
+        운영팀 전체(내부 장부) 기준 설정을 관리합니다.
+        {% else %}
+        소속 회사({{ request.session.get('co', '') or '고객사' }}) 기준 설정을 관리합니다.
+        {% endif %}
+    </div>
+    <span class="badge bg-primary-subtle text-primary border border-primary-subtle">구성원 {{ book_user_count }}명</span>
+</div>
+
+<div class="settings-wrap">
+    <nav class="settings-nav" aria-label="설정 분류">
+        <button type="button" class="settings-nav-btn {% if active_tab == 'approval' %}active{% endif %}" data-tab="approval" onclick="switchTab('approval')">
+            <i class="fas fa-diagram-project"></i>결재선 · 결재 정책
+        </button>
+        <button type="button" class="settings-nav-btn {% if active_tab == 'messaging' %}active{% endif %}" data-tab="messaging" onclick="switchTab('messaging')">
+            <i class="fas fa-bell"></i>메시지 · 수신 설정
+        </button>
+        <button type="button" class="settings-nav-btn {% if active_tab == 'general' %}active{% endif %}" data-tab="general" onclick="switchTab('general')">
+            <i class="fas fa-sliders"></i>일반 · 표시 설정
+        </button>
+        <button type="button" class="settings-nav-btn {% if active_tab == 'security' %}active{% endif %}" data-tab="security" onclick="switchTab('security')">
+            <i class="fas fa-lock"></i>보안 · 운영 관리
+        </button>
+    </nav>
+
+    <div class="settings-panel">
+        <!-- 1. 결재선 및 결재 정책 -->
+        <div class="settings-pane {% if active_tab != 'approval' %}d-none{% endif %}" id="pane-approval">
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+                <div>
+                    <div class="setting-section-title">결재 정책 및 알림</div>
+                    <div class="setting-section-desc mb-0">전자결재 진행 방식과 결재 단계별 알림 발송 여부를 설정합니다.</div>
+                </div>
+                <div class="d-flex gap-2">
+                    <a href="/approval-lines" class="btn btn-outline-primary btn-sm"><i class="fas fa-route me-1"></i>기본 결재선 전체</a>
+                    <a href="/approval-deputies" class="btn btn-outline-secondary btn-sm"><i class="fas fa-user-check me-1"></i>대결자 관리 ({{ deputy_count }})</a>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <div class="setting-row">
+                    <div>
+                        <div class="setting-label">양식별 기본 결재선 자동 적용</div>
+                        <div class="setting-help">기안 작성 시 양식에 등록된 기본 결재선을 자동으로 불러옵니다.</div>
+                    </div>
+                    <div class="form-check form-switch m-0">
+                        <input class="form-check-input setting-toggle" type="checkbox" data-key="approval_auto_preset" {% if settings.approval_auto_preset == '1' %}checked{% endif %}>
+                    </div>
+                </div>
+                <div class="setting-row">
+                    <div>
+                        <div class="setting-label">전결 처리 허용</div>
+                        <div class="setting-help">중간 결재자가 이후 단계를 생략하고 최종 승인(전결)할 수 있도록 허용합니다.</div>
+                    </div>
+                    <div class="form-check form-switch m-0">
+                        <input class="form-check-input setting-toggle" type="checkbox" data-key="approval_allow_final" {% if settings.approval_allow_final == '1' %}checked{% endif %}>
+                    </div>
+                </div>
+                <div class="setting-row">
+                    <div>
+                        <div class="setting-label">부재 시 대결자 지정 허용</div>
+                        <div class="setting-help">지정된 기간 동안 대결자가 결재를 대신 처리할 수 있도록 허용합니다.</div>
+                    </div>
+                    <div class="form-check form-switch m-0">
+                        <input class="form-check-input setting-toggle" type="checkbox" data-key="approval_allow_deputy" {% if settings.approval_allow_deputy == '1' %}checked{% endif %}>
+                    </div>
+                </div>
+                <div class="setting-row">
+                    <div>
+                        <div class="setting-label">결재 요청 알림 수신</div>
+                        <div class="setting-help">결재 차례가 도래한 결재자에게 상단 알림을 발송합니다.</div>
+                    </div>
+                    <div class="form-check form-switch m-0">
+                        <input class="form-check-input setting-toggle" type="checkbox" data-key="notify_approval_request" {% if settings.notify_approval_request == '1' %}checked{% endif %}>
+                    </div>
+                </div>
+                <div class="setting-row">
+                    <div>
+                        <div class="setting-label">결재 완료 / 반려 알림 수신</div>
+                        <div class="setting-help">문서가 최종 승인되거나 반려되었을 때 기안자에게 알림을 발송합니다.</div>
+                    </div>
+                    <div class="d-flex gap-3">
+                        <label class="form-check form-check-inline small m-0">
+                            <input class="form-check-input setting-toggle" type="checkbox" data-key="notify_approval_done" {% if settings.notify_approval_done == '1' %}checked{% endif %}> 완료
+                        </label>
+                        <label class="form-check form-check-inline small m-0">
+                            <input class="form-check-input setting-toggle" type="checkbox" data-key="notify_approval_reject" {% if settings.notify_approval_reject == '1' %}checked{% endif %}> 반려
+                        </label>
+                        <label class="form-check form-check-inline small m-0">
+                            <input class="form-check-input setting-toggle" type="checkbox" data-key="notify_approval_ref" {% if settings.notify_approval_ref == '1' %}checked{% endif %}> 참조자
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="setting-section-title">양식별 기본 결재선 현황</div>
+            <div class="setting-section-desc">각 문서 양식의 기본 결재선을 클릭하여 즉시 설정하거나 변경할 수 있습니다.</div>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 220px;">문서 양식</th>
+                            <th>설정된 기본 결재선</th>
+                            <th style="width: 90px;" class="text-end">관리</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for f in approval_forms %}
+                        <tr>
+                            <td class="fw-semibold small">{{ f.name }}</td>
+                            <td class="small">
+                                {% if f.configured %}
+                                <span class="text-dark">{{ f.summary }}</span>
+                                {% else %}
+                                <span class="text-muted">미설정 (기안 시 수동 지정)</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end">
+                                <a href="/approval-lines/{{ f.key }}" class="btn btn-outline-primary btn-xs py-0 px-2" style="font-size:12px;">설정</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 2. 메시지 · 채팅 · 알림 수신 설정 -->
+        <div class="settings-pane {% if active_tab != 'messaging' %}d-none{% endif %}" id="pane-messaging">
+            <div class="setting-section-title">팀 채팅 및 메시지 수신 설정</div>
+            <div class="setting-section-desc">구성원 간 팀 채팅, 파일 첨부 제한, 사내 쪽지 및 업무 알림 수신 정책을 설정합니다.</div>
+
+            <div class="setting-row">
+                <div>
+                    <div class="setting-label">팀 채팅 기능 활성화</div>
+                    <div class="setting-help">구성원 간 1:1 및 그룹 실시간 채팅 메뉴(`/chat`) 사용 여부를 제어합니다.</div>
+                </div>
+                <div class="form-check form-switch m-0">
+                    <input class="form-check-input setting-toggle" type="checkbox" data-key="chat_enabled" {% if settings.chat_enabled == '1' %}checked{% endif %}>
+                </div>
+            </div>
+            <div class="setting-row">
+                <div>
+                    <div class="setting-label">채팅방 파일 · 이미지 · PDF 전송 허용</div>
+                    <div class="setting-help">채팅방 내에서 문서 파일, PDF 및 이미지를 첨부하여 전송할 수 있도록 허용합니다.</div>
+                </div>
+                <div class="form-check form-switch m-0">
+                    <input class="form-check-input setting-toggle" type="checkbox" data-key="chat_file_upload" {% if settings.chat_file_upload == '1' %}checked{% endif %}>
+                </div>
+            </div>
+            <div class="setting-row">
+                <div>
+                    <div class="setting-label">채팅 첨부파일 최대 용량</div>
+                    <div class="setting-help">파일 1건당 업로드 허용 최대 용량(MB)을 지정합니다.</div>
+                </div>
+                <select class="form-select form-select-sm setting-input" data-key="chat_max_file_mb" style="width: 140px;">
+                    <option value="2" {% if settings.chat_max_file_mb == '2' %}selected{% endif %}>2 MB</option>
+                    <option value="5" {% if settings.chat_max_file_mb == '5' %}selected{% endif %}>5 MB</option>
+                    <option value="10" {% if settings.chat_max_file_mb == '10' %}selected{% endif %}>10 MB (기본)</option>
+                </select>
+            </div>
+            <div class="setting-row">
+                <div>
+                    <div class="setting-label">사내 쪽지함 사용</div>
+                    <div class="setting-help">상단 편지함(`/newarrived_jobs`)을 통한 사내 쪽지 수발신을 활성화합니다.</div>
+                </div>
+                <div class="form-check form-switch m-0">
+                    <input class="form-check-input setting-toggle" type="checkbox" data-key="msg_enabled" {% if settings.msg_enabled == '1' %}checked{% endif %}>
+                </div>
+            </div>
+            <div class="setting-row">
+                <div>
+                    <div class="setting-label">근로자 간 직접 대화/쪽지 허용</div>
+                    <div class="setting-help">근로자 계정 간 1:1 대화 및 쪽지 발송을 허용합니다.</div>
+                </div>
+                <div class="form-check form-switch m-0">
+                    <input class="form-check-input setting-toggle" type="checkbox" data-key="msg_allow_worker_dm" {% if settings.msg_allow_worker_dm == '1' %}checked{% endif %}>
+                </div>
+            </div>
+            <div class="setting-row">
+                <div>
+                    <div class="setting-label">업무 · 연차 · 메시지 알림 수신 기본값</div>
+                    <div class="setting-help">새 메시지, 업무 배정, 연차·근태 신청 시 상단 알림 배지 표시 여부를 설정합니다.</div>
+                </div>
+                <div class="d-flex flex-wrap gap-3">
+                    <label class="form-check form-check-inline small m-0">
+                        <input class="form-check-input setting-toggle" type="checkbox" data-key="notify_new_message" {% if settings.notify_new_message == '1' %}checked{% endif %}> 새 메시지
+                    </label>
+                    <label class="form-check form-check-inline small m-0">
+                        <input class="form-check-input setting-toggle" type="checkbox" data-key="notify_work_request" {% if settings.notify_work_request == '1' %}checked{% endif %}> 업무 요청
+                    </label>
+                    <label class="form-check form-check-inline small m-0">
+                        <input class="form-check-input setting-toggle" type="checkbox" data-key="notify_leave_request" {% if settings.notify_leave_request == '1' %}checked{% endif %}> 연차·근태
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. 일반 · 표시 설정 -->
+        <div class="settings-pane {% if active_tab != 'general' %}d-none{% endif %}" id="pane-general">
+            <div class="setting-section-title">일반 · 프로그램 표시 설정</div>
+            <div class="setting-section-desc">회사 표시명과 기본 통화, 날짜 표기 형식을 설정합니다.</div>
+
+            <div class="setting-row">
+                <div>
+                    <div class="setting-label">회사 / 사업장 표시명</div>
+                    <div class="setting-help">비워 두면 로그인 세션의 기본 회사명을 사용합니다.</div>
+                </div>
+                <input type="text" class="form-control form-control-sm setting-input" data-key="company_display_name" value="{{ settings.company_display_name }}" placeholder="예: (주)원에이치알" style="width: 240px;">
+            </div>
+            <div class="setting-row">
+                <div>
+                    <div class="setting-label">기본 통화</div>
+                    <div class="setting-help">전표, 견적, 정산 화면에 적용할 기본 통화 단위입니다.</div>
+                </div>
+                <select class="form-select form-select-sm setting-input" data-key="default_currency" style="width: 160px;">
+                    <option value="KRW" {% if settings.default_currency == 'KRW' %}selected{% endif %}>KRW (₩ 원화)</option>
+                    <option value="USD" {% if settings.default_currency == 'USD' %}selected{% endif %}>USD ($ 달러)</option>
+                </select>
+            </div>
+            <div class="setting-row">
+                <div>
+                    <div class="setting-label">날짜 표기 형식</div>
+                    <div class="setting-help">보고서 및 목록 화면의 기본 날짜 포맷입니다.</div>
+                </div>
+                <select class="form-select form-select-sm setting-input" data-key="date_format" style="width: 160px;">
+                    <option value="YYYY-MM-DD" {% if settings.date_format == 'YYYY-MM-DD' %}selected{% endif %}>YYYY-MM-DD</option>
+                    <option value="YYYY.MM.DD" {% if settings.date_format == 'YYYY.MM.DD' %}selected{% endif %}>YYYY.MM.DD</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- 4. 보안 · 운영 관리 -->
+        <div class="settings-pane {% if active_tab != 'security' %}d-none{% endif %}" id="pane-security">
+            <div class="setting-section-title">보안 및 시스템 운영 관리</div>
+            <div class="setting-section-desc">감사 로그, 데이터 반출 정책 및 관리자 전용 운영 도구에 바로 접근할 수 있습니다.</div>
+
+            <div class="mb-4">
+                <div class="setting-row">
+                    <div>
+                        <div class="setting-label">데이터 반출 시 사유 입력 필수</div>
+                        <div class="setting-help">엑셀/CSV 다운로드 및 데이터 반출 시 사유 기록을 필수로 요구합니다.</div>
+                    </div>
+                    <div class="form-check form-switch m-0">
+                        <input class="form-check-input setting-toggle" type="checkbox" data-key="export_require_reason" {% if settings.export_require_reason == '1' %}checked{% endif %}>
+                    </div>
+                </div>
+                <div class="setting-row">
+                    <div>
+                        <div class="setting-label">감사 로그 권장 보관 기간</div>
+                        <div class="setting-help">로그인, 권한 변경, 결재·파일 열람 이력 보관 기준(일)입니다.</div>
+                    </div>
+                    <select class="form-select form-select-sm setting-input" data-key="audit_log_retention_days" style="width: 160px;">
+                        <option value="180" {% if settings.audit_log_retention_days == '180' %}selected{% endif %}>180일 (6개월)</option>
+                        <option value="365" {% if settings.audit_log_retention_days == '365' %}selected{% endif %}>365일 (1년)</option>
+                        <option value="1095" {% if settings.audit_log_retention_days == '1095' %}selected{% endif %}>1095일 (3년)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <div class="admin-shortcut-card h-100">
+                        <div class="fw-bold small mb-1"><i class="fas fa-users-gear text-primary me-1"></i>사용자 · 권한 관리</div>
+                        <p class="text-muted small mb-2">계정 잠금 해제, 역할 변경, 메뉴별 조회/편집 권한을 설정합니다.</p>
+                        <a href="/users" class="btn btn-outline-primary btn-sm">바로가기</a>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="admin-shortcut-card h-100">
+                        <div class="fw-bold small mb-1"><i class="fas fa-clipboard-list text-primary me-1"></i>감사 로그</div>
+                        <p class="text-muted small mb-2">로그인 시도, 결재 처리, 개인정보 열람, 설정 변경 이력을 조회합니다.</p>
+                        <a href="/audit" class="btn btn-outline-primary btn-sm">바로가기</a>
+                    </div>
+                </div>
+                {% if user_role == 'platform_staff' %}
+                <div class="col-md-4">
+                    <div class="admin-shortcut-card h-100">
+                        <div class="fw-bold small mb-1"><i class="fas fa-database text-primary me-1"></i>데이터베이스 백업</div>
+                        <p class="text-muted small mb-2">전체 ERP 데이터베이스 스냅샷 생성 및 백업 파일을 내려받습니다.</p>
+                        <a href="/settings/backup" class="btn btn-outline-primary btn-sm">바로가기</a>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]')?.content || "";
+
+function switchTab(tabName) {
+    document.querySelectorAll('.settings-nav-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabName);
+    });
+    document.querySelectorAll('.settings-pane').forEach(pane => {
+        pane.classList.toggle('d-none', pane.id !== `pane-${tabName}`);
+    });
+    const url = new URL(window.location.href);
+    url.searchParams.set('tab', tabName);
+    window.history.replaceState({}, '', url.toString());
+}
+
+async function saveAllSettings() {
+    const btn = document.getElementById('saveSettingsBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>저장중...';
+
+    const payload = {};
+    document.querySelectorAll('.setting-toggle').forEach(el => {
+        payload[el.dataset.key] = el.checked ? '1' : '0';
+    });
+    document.querySelectorAll('.setting-input').forEach(el => {
+        payload[el.dataset.key] = el.value;
+    });
+
+    try {
+        const res = await fetch('/settings/api/save', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-Token': CSRF_TOKEN
+            },
+            body: JSON.stringify({ settings: payload })
+        });
+        const data = await res.json();
+        if (data.ok) {
+            alert(data.message || '설정이 저장되었습니다.');
+        } else {
+            alert(data.message || data.detail || '저장에 실패했습니다.');
+        }
+    } catch (e) {
+        alert('저장 중 통신 오류가 발생했습니다.');
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-floppy-disk me-1"></i>설정 저장';
+    }
+}
+</script>
+{% endblock %}

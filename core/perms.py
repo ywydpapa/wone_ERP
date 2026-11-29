@@ -67,6 +67,7 @@ GROUP_OF_PATH = [
     ("/approval-deputies", "sales"),
     ("/users", "admin"),
     ("/audit", "admin"),
+    ("/settings", "admin"),
     ("/settings/backup", "admin"),
 ]
 

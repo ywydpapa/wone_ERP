@@ -1,13 +1,18 @@
+import re
+
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 
 from core import audit, perms
+from core.auth import hash_pw
 from core.books import book_of
 from core.deps import bump_sess_ver, get_db, require_login, templates
 from core.export import csv_response
 from core.tz import now_kst
 
 router = APIRouter()
+
+USERNAME_RE = re.compile(r"^[a-zA-Z0-9_.-]{3,32}$")
 
 PER_PAGE = 20
 
@@ -105,14 +110,133 @@ async def user_list(request: Request, q: str = "", page: int = 1, sort: str = ""
         levels = group_levels.get(r["id"], {})
         r["perms"] = {g: levels.get(g, "edit") for g in perms.GROUPS}
 
+    companies = []
+    if u["role"] == "platform_staff":
+        companies = [
+            dict(c) for c in conn.execute(
+                "SELECT id, name FROM client_companies WHERE status='active' ORDER BY name"
+            ).fetchall()
+        ]
+
     return templates.TemplateResponse(request=request, name="users/user_list.html", context={
         "request": request, "page_title": "사용자 관리", "rows": rows, "q": q,
         "page": page, "total_pages": total_pages, "total_count": total,
         "base_url": f"/users?q={q}&sort={sort}&dir={dir}",
         "groups": perms.GROUPS, "level_labels": LEVEL_LABELS,
         "client_role_labels": CLIENT_ROLE_LABELS, "u_role": u["role"],
+        "current_uid": u["id"], "companies": companies,
         "sort": sort, "dir": dir,
     })
+
+
+@router.post("/users/api/create")
+async def user_create(request: Request, u: dict = Depends(require_user_admin), conn=Depends(get_db)):
+    try:
+        data = await request.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="유효하지 않은 요청입니다.")
+
+    username = (data.get("username") or "").strip()
+    name = (data.get("name") or "").strip()
+    password = data.get("password") or ""
+    dept = (data.get("dept") or "경영지원팀").strip() or "경영지원팀"
+    position = (data.get("position") or "").strip()
+    phone = (data.get("phone") or "").strip()
+    role = (data.get("role") or "worker").strip()
+    client_role = (data.get("client_role") or "all").strip()
+    must_change_pw = 1 if data.get("must_change_password", True) else 0
+
+    if not USERNAME_RE.match(username):
+        return JSONResponse({"error": "아이디는 영문, 숫자, _, ., - 조합 3~32자로 입력해 주세요."}, status_code=400)
+    if not name:
+        return JSONResponse({"error": "이름을 입력해 주세요."}, status_code=400)
+    if len(password) < 4:
+        return JSONResponse({"error": "비밀번호는 4자 이상 입력해 주세요."}, status_code=400)
+
+    allowed_roles = ("platform_staff", "client", "worker") if u["role"] == "platform_staff" else ("client", "worker")
+    if role not in allowed_roles:
+        return JSONResponse({"error": "허용되지 않은 역할입니다."}, status_code=403)
+
+    if role == "platform_staff":
+        company_id = None
+    elif u["role"] == "client":
+        company_id = u["company"]
+    else:
+        try:
+            company_id = int(data.get("company_id") or 0)
+        except (TypeError, ValueError):
+            company_id = 0
+        if not company_id or not conn.execute("SELECT 1 FROM client_companies WHERE id=?", (company_id,)).fetchone():
+            return JSONResponse({"error": "소속 회사를 선택해 주세요."}, status_code=400)
+
+    if role == "client" and client_role not in CLIENT_ROLE_LABELS:
+        return JSONResponse({"error": "담당 구분 값이 올바르지 않습니다."}, status_code=400)
+
+    if conn.execute("SELECT 1 FROM users WHERE username=?", (username,)).fetchone():
+        return JSONResponse({"error": "이미 사용 중인 아이디입니다."}, status_code=400)
+
+    raw_perms = data.get("perms") if isinstance(data.get("perms"), dict) else {}
+    assigned_perms = {}
+    for g in perms.GROUPS:
+        lv = raw_perms.get(g, "edit")
+        if lv in ("none", "view", "edit") and lv != "edit":
+            assigned_perms[g] = lv
+
+    now_str = now_kst().strftime("%Y-%m-%d %H:%M:%S")
+    cur = conn.execute(
+        """INSERT INTO users (username, password, name, dept, role, position, phone, must_change_password, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+        (username, hash_pw(password), name, dept, role, position, phone, must_change_pw, now_str),
+    )
+    new_uid = cur.lastrowid
+
+    if role == "client":
+        conn.execute(
+            "INSERT INTO client_users (user_id, company_id, client_role) VALUES (?, ?, ?)",
+            (new_uid, company_id, client_role),
+        )
+    elif role == "worker":
+        conn.execute(
+            """INSERT INTO employees (user_id, name, dept, position, status, company_id, phone)
+               VALUES (?, ?, ?, ?, 'active', ?, ?)""",
+            (new_uid, name, dept, position or "사원", company_id, phone),
+        )
+
+    for g, lv in assigned_perms.items():
+        conn.execute(
+            "INSERT INTO user_perms (user_id, group_key, level) VALUES (?, ?, ?)",
+            (new_uid, g, lv),
+        )
+
+    audit.log(
+        conn, u["id"], "user_create", "user", new_uid, name,
+        detail={"username": username, "role": role, "perms": assigned_perms},
+        company_id=company_id,
+    )
+    conn.commit()
+    return JSONResponse({"ok": True, "id": new_uid, "message": "사용자가 추가되었습니다."})
+
+
+@router.delete("/users/{uid}")
+@router.post("/users/{uid}/delete")
+async def user_delete(uid: int, u: dict = Depends(require_user_admin), conn=Depends(get_db)):
+    if uid == u["id"]:
+        return JSONResponse({"error": "본인 계정은 삭제할 수 없습니다."}, status_code=400)
+    target = _in_scope(conn, u, uid)
+    if not target:
+        raise HTTPException(status_code=404)
+
+    for tbl in ("user_perms", "client_users", "menu_favs", "notifications", "chat_members"):
+        try:
+            conn.execute(f"DELETE FROM {tbl} WHERE user_id=?", (uid,))
+        except Exception:
+            pass
+    conn.execute("UPDATE employees SET user_id=NULL WHERE user_id=?", (uid,))
+    conn.execute("DELETE FROM users WHERE id=?", (uid,))
+
+    audit.log(conn, u["id"], "user_delete", "user", uid, target["name"], company_id=u.get("company"))
+    conn.commit()
+    return JSONResponse({"ok": True, "message": "사용자가 삭제되었습니다."})
 
 
 @router.patch("/users/{uid}/perms")

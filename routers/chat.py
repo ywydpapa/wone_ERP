@@ -5,6 +5,7 @@ from fastapi.responses import HTMLResponse, JSONResponse
 
 from core.books import book_of
 from core.deps import get_db, require_login, templates
+from core.settings import get_setting, is_enabled
 from core.tz import now_kst
 from routers._helpers import save_upload
 
@@ -200,6 +201,20 @@ def _delete_room_files(conn, room_id: int):
 
 @router.get("/chat", response_class=HTMLResponse)
 async def chat_page(request: Request, room_id: int = 0, u: dict = Depends(require_login), conn=Depends(get_db)):
+    book = book_of(conn, u) or 0
+    if not is_enabled(conn, book, "chat_enabled"):
+        return templates.TemplateResponse(
+            request=request,
+            name="error.html",
+            context={
+                "request": request,
+                "page_title": "팀 채팅 비활성화",
+                "code": 403,
+                "title": "팀 채팅 기능이 비활성화되어 있습니다",
+                "message": "관리자 프로그램 설정에서 팀 채팅 기능이 비활성화되어 있습니다.",
+            },
+            status_code=403,
+        )
     uid = u["id"]
     rooms = _get_user_rooms(conn, uid)
     members = _eligible_users_query(conn, u)
@@ -490,6 +505,9 @@ async def upload_chat_file(
 ):
     uid = u["id"]
     _require_room_member(conn, room_id, uid)
+    book = book_of(conn, u) or 0
+    if not is_enabled(conn, book, "chat_enabled") or not is_enabled(conn, book, "chat_file_upload"):
+        return JSONResponse({"ok": False, "error": "관리자 설정에 의해 채팅 파일 전송이 제한되어 있습니다."}, status_code=403)
 
     saved = await save_upload(file, str(CHAT_UPLOAD_DIR))
     if isinstance(saved, JSONResponse):
@@ -500,6 +518,13 @@ async def upload_chat_file(
     orig_name, safe_name = saved.split("|", 1)
     file_path = CHAT_UPLOAD_DIR / safe_name
     file_size = file_path.stat().st_size if file_path.exists() else 0
+    try:
+        max_mb = max(1, min(int(get_setting(conn, book, "chat_max_file_mb") or 10), 10))
+    except ValueError:
+        max_mb = 10
+    if file_size > max_mb * 1024 * 1024:
+        file_path.unlink(missing_ok=True)
+        return JSONResponse({"ok": False, "error": f"파일 크기가 설정된 제한({max_mb}MB)을 초과합니다."}, status_code=413)
     ext = pathlib.Path(orig_name).suffix.lower()
 
     if ext in IMAGE_EXTS:

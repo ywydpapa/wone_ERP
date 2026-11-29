@@ -1754,6 +1754,16 @@ CREATE TABLE `subsidy_rates` (
     `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+DROP TABLE IF EXISTS `system_settings`;
+CREATE TABLE `system_settings` (
+    `company_id` BIGINT NOT NULL DEFAULT 0,
+    `setting_key` VARCHAR(255) NOT NULL,
+    `setting_value` VARCHAR(255) NOT NULL DEFAULT '',
+    `updated_by` INT,
+    `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`company_id`, `setting_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 DROP TABLE IF EXISTS `task_comments`;
 CREATE TABLE `task_comments` (
     `id` BIGINT AUTO_INCREMENT PRIMARY KEY,

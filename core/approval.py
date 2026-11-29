@@ -5,6 +5,7 @@ from core.attendance import apply_overtime
 from core.erp_log import log_activity
 from core.leave import approve_leave, reject_leave, done_cancel
 from core.notification import create_bulk_notifications, create_notification
+from core.settings import is_enabled as setting_enabled
 from core.tz import now_kst, today_kst
 
 
@@ -147,7 +148,8 @@ def open_doc(conn, u, book, doc_type, title, content, lines):
     insert_lines(conn, doc_id, u["id"], lines, False, now)
     add_history(conn, doc_id, u["id"], u["name"], "기안")
     audit.log(conn, u["id"], "doc_submit", "doc", doc_id, f"{doc_number} {title}", company_id=book)
-    create_notification(conn, current_line(conn, doc_id)["approver_id"], "결재 요청", title, f"/erp_doc/{doc_id}")
+    if setting_enabled(conn, book, "notify_approval_request"):
+        create_notification(conn, current_line(conn, doc_id)["approver_id"], "결재 요청", title, f"/erp_doc/{doc_id}")
     return doc_id
 
 
@@ -199,15 +201,17 @@ def act(conn, doc, line, u, comment="", final=False):
     add_history(conn, doc_id, u["id"], u["name"], action, comment)
     audit.log(conn, u["id"], "doc_approve", "doc", doc_id, f"{doc['doc_number']} {doc['title']}", company_id=doc["company_id"])
     if status == "progress":
-        create_notification(conn, current_line(conn, doc_id)["approver_id"], "결재 요청", doc["title"], f"/erp_doc/{doc_id}")
+        if setting_enabled(conn, doc["company_id"], "notify_approval_request"):
+            create_notification(conn, current_line(conn, doc_id)["approver_id"], "결재 요청", doc["title"], f"/erp_doc/{doc_id}")
         return status
     if doc["doc_type"] in ON_DONE:
         ON_DONE[doc["doc_type"]](conn, doc, u, now)
-    create_notification(conn, doc["user_id"], "결재 완료", doc["title"], f"/erp_doc/{doc_id}")
+    if setting_enabled(conn, doc["company_id"], "notify_approval_done"):
+        create_notification(conn, doc["user_id"], "결재 완료", doc["title"], f"/erp_doc/{doc_id}")
     ref_ids = [r["approver_id"] for r in conn.execute(
         "SELECT approver_id FROM approval_lines WHERE doc_id=? AND role='참조'", (doc_id,)
     )]
-    if ref_ids:
+    if ref_ids and setting_enabled(conn, doc["company_id"], "notify_approval_ref"):
         create_bulk_notifications(conn, ref_ids, "결재 완료(참조)", doc["title"], f"/erp_doc/{doc_id}")
     return status
 
@@ -228,7 +232,8 @@ def reject_doc(conn, doc, line, u, comment):
     audit.log(conn, u["id"], "doc_reject", "doc", doc_id, f"{doc['doc_number']} {doc['title']}", company_id=doc["company_id"])
     if doc["doc_type"] in ON_REJECT:
         ON_REJECT[doc["doc_type"]](conn, doc, u, now, comment)
-    create_notification(conn, doc["user_id"], "결재 반려", doc["title"], f"/erp_doc/{doc_id}")
+    if setting_enabled(conn, doc["company_id"], "notify_approval_reject"):
+        create_notification(conn, doc["user_id"], "결재 반려", doc["title"], f"/erp_doc/{doc_id}")
 
 
 def reopen_doc(conn, doc, u):

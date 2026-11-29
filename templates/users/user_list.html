@@ -16,7 +16,10 @@
             </form>
             <div class="list-toolbar">
                 <span class="lt-title">총 <span class="badge bg-light text-dark">{{ total_count }}</span> 명</span>
-                <div class="lt-btns">
+                <div class="lt-btns d-flex gap-2">
+                    <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#addUserModal">
+                        <i class="fas fa-user-plus me-1"></i>사용자 추가
+                    </button>
                     <a href="?{{ request.query_params|qs(export='csv', page=None) }}" class="btn btn-sm btn-outline-secondary">엑셀</a>
                 </div>
             </div>
@@ -32,6 +35,7 @@
                             {{ th_sort('client_role', '담당 구분') }}
                             {{ th_sort('last_login', '마지막 로그인') }}
                             <th>잠금 상태</th>
+                            <th style="width: 90px;" class="text-center">권한·관리</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -48,9 +52,12 @@
                                 <span class="status-badge status-urgent">잠금{% if r.locked_until %} ({{ r.locked_until }} 해제){% endif %}</span>
                                 {% else %}-{% endif %}
                             </td>
+                            <td class="text-center">
+                                <button type="button" class="btn btn-xs btn-outline-primary py-0 px-2" style="font-size:12px;">설정</button>
+                            </td>
                         </tr>
                         <tr class="collapse" id="uRow{{ r.id }}">
-                            <td colspan="7">
+                            <td colspan="8">
                                 <form class="user-perm-form" data-uid="{{ r.id }}" data-url="/users/{{ r.id }}/perms">
                                     {{ csrf_input }}
                                     <div class="user-perm-grid">
@@ -67,11 +74,14 @@
                                         {% endfor %}
                                     </div>
                                     <div class="user-perm-actions">
-                                        <button type="submit" class="btn btn-sm btn-outline-secondary">저장</button>
+                                        <button type="submit" class="btn btn-sm btn-primary">권한 저장</button>
                                         {% if r.locked %}
                                         <button type="button" class="btn btn-sm btn-outline-danger user-unlock-btn" data-url="/users/{{ r.id }}/lock">잠금 해제</button>
                                         {% endif %}
-                                        <button type="button" class="btn btn-sm btn-outline-danger user-force-logout-btn" data-url="/users/{{ r.id }}/force-logout">강제 로그아웃</button>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary user-force-logout-btn" data-url="/users/{{ r.id }}/force-logout">강제 로그아웃</button>
+                                        {% if r.id != current_uid %}
+                                        <button type="button" class="btn btn-sm btn-outline-danger user-delete-btn ms-auto" data-url="/users/{{ r.id }}/delete" data-name="{{ r.name }}">사용자 삭제</button>
+                                        {% endif %}
                                     </div>
                                     <p class="user-perm-msg text-danger small mb-0"></p>
                                 </form>
@@ -98,6 +108,109 @@
                 <p>조회 조건에 해당하는 사용자가 없습니다.</p>
             </div>
             {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- 사용자 추가 모달 -->
+<div class="modal fade" id="addUserModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold"><i class="fas fa-user-plus text-primary me-2"></i>사용자 추가 및 권한 할당</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="닫기"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3 mb-3">
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">아이디 <span class="text-danger">*</span></label>
+                        <input type="text" id="newUsername" class="form-control form-control-sm" placeholder="영문/숫자 3~32자">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">이름 <span class="text-danger">*</span></label>
+                        <input type="text" id="newName" class="form-control form-control-sm" placeholder="홍길동">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">초기 비밀번호 <span class="text-danger">*</span></label>
+                        <input type="password" id="newPassword" class="form-control form-control-sm" placeholder="4자 이상">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">역할</label>
+                        <select id="newRole" class="form-select form-select-sm" onchange="toggleNewUserFields()">
+                            {% if u_role == 'platform_staff' %}
+                            <option value="platform_staff">운영팀 (platform_staff)</option>
+                            {% endif %}
+                            <option value="client">고객사 관리자</option>
+                            <option value="worker" selected>근로자 / 일반 사용자</option>
+                        </select>
+                    </div>
+                    {% if u_role == 'platform_staff' %}
+                    <div class="col-md-4" id="newCompanyWrap">
+                        <label class="form-label small fw-semibold">소속 회사</label>
+                        <select id="newCompanyId" class="form-select form-select-sm">
+                            <option value="">-- 회사 선택 --</option>
+                            {% for c in companies %}
+                            <option value="{{ c.id }}">{{ c.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% endif %}
+                    <div class="col-md-4 d-none" id="newClientRoleWrap">
+                        <label class="form-label small fw-semibold">담당 구분</label>
+                        <select id="newClientRole" class="form-select form-select-sm">
+                            {% for k, v in client_role_labels.items() %}
+                            <option value="{{ k }}">{{ v }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">부서</label>
+                        <input type="text" id="newDept" class="form-control form-control-sm" value="경영지원팀">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">직위</label>
+                        <input type="text" id="newPosition" class="form-control form-control-sm" placeholder="사원 / 대리 / 과장">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">연락처</label>
+                        <input type="text" id="newPhone" class="form-control form-control-sm" placeholder="010-0000-0000">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-check form-check-inline small">
+                            <input type="checkbox" id="newMustChangePw" class="form-check-input" checked>
+                            <span class="form-check-label">첫 로그인 시 비밀번호 변경 필수</span>
+                        </label>
+                    </div>
+                </div>
+
+                <hr class="my-2">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="fw-bold small">메뉴 권한 할당</span>
+                    <div class="btn-group btn-group-sm">
+                        <button type="button" class="btn btn-outline-secondary" onclick="setAllNewPerms('edit')">전체 편집</button>
+                        <button type="button" class="btn btn-outline-secondary" onclick="setAllNewPerms('view')">전체 조회</button>
+                        <button type="button" class="btn btn-outline-secondary" onclick="setAllNewPerms('none')">전체 없음</button>
+                    </div>
+                </div>
+                <div class="user-perm-grid">
+                    {% for gkey, glabel in groups.items() %}
+                    <div class="user-perm-item">
+                        <span class="user-perm-label">{{ glabel }}</span>
+                        {% for lv, lvlabel in level_labels.items() %}
+                        <label class="form-check form-check-inline">
+                            <input type="radio" class="form-check-input new-perm-radio" name="new_perm_{{ gkey }}" data-group="{{ gkey }}" value="{{ lv }}" {% if lv == 'edit' %}checked{% endif %}>
+                            <span class="form-check-label">{{ lvlabel }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                    {% endfor %}
+                </div>
+                <p id="addUserErr" class="text-danger small mt-2 mb-0"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">취소</button>
+                <button type="button" class="btn btn-primary btn-sm" id="createUserBtn" onclick="createUser()">사용자 생성</button>
+            </div>
         </div>
     </div>
 </div>
@@ -144,5 +257,83 @@ document.querySelectorAll('.user-role-form select').forEach(function(sel) {
         patchUser(form.dataset.url, new FormData(form)).then(function() { location.reload(); });
     });
 });
+
+document.querySelectorAll('.user-delete-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+        var uname = btn.dataset.name || '해당 사용자';
+        if (!confirm("'" + uname + "' 사용자를 정말 삭제하시겠습니까?\n로그인 계정이 즉시 삭제됩니다.")) return;
+        fetch(btn.dataset.url, {
+            method: 'POST',
+            headers: { 'X-CSRF-Token': '{{ csrf_token }}' }
+        })
+        .then(function(r) { return r.json().catch(function() { return {}; }).then(function(d) { return { ok: r.ok, data: d }; }); })
+        .then(function(res) {
+            if (!res.ok) { alert(res.data.error || '삭제에 실패했습니다.'); return; }
+            location.reload();
+        });
+    });
+});
+
+function toggleNewUserFields() {
+    var role = document.getElementById('newRole').value;
+    var compWrap = document.getElementById('newCompanyWrap');
+    var clientRoleWrap = document.getElementById('newClientRoleWrap');
+    if (compWrap) compWrap.classList.toggle('d-none', role === 'platform_staff');
+    if (clientRoleWrap) clientRoleWrap.classList.toggle('d-none', role !== 'client');
+}
+
+function setAllNewPerms(lv) {
+    document.querySelectorAll('.new-perm-radio').forEach(function(r) {
+        if (r.value === lv) r.checked = true;
+    });
+}
+
+function createUser() {
+    var errEl = document.getElementById('addUserErr');
+    errEl.textContent = '';
+    var btn = document.getElementById('createUserBtn');
+    btn.disabled = true;
+
+    var perms = {};
+    document.querySelectorAll('.new-perm-radio:checked').forEach(function(r) {
+        perms[r.dataset.group] = r.value;
+    });
+
+    var compEl = document.getElementById('newCompanyId');
+    var payload = {
+        username: document.getElementById('newUsername').value.trim(),
+        name: document.getElementById('newName').value.trim(),
+        password: document.getElementById('newPassword').value,
+        role: document.getElementById('newRole').value,
+        company_id: compEl ? (parseInt(compEl.value, 10) || 0) : 0,
+        client_role: document.getElementById('newClientRole').value,
+        dept: document.getElementById('newDept').value.trim(),
+        position: document.getElementById('newPosition').value.trim(),
+        phone: document.getElementById('newPhone').value.trim(),
+        must_change_password: document.getElementById('newMustChangePw').checked,
+        perms: perms
+    };
+
+    fetch('/users/api/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': '{{ csrf_token }}' },
+        body: JSON.stringify(payload)
+    })
+    .then(function(r) { return r.json().catch(function() { return {}; }).then(function(d) { return { ok: r.ok, data: d }; }); })
+    .then(function(res) {
+        if (!res.ok) {
+            errEl.textContent = res.data.error || res.data.detail || '생성에 실패했습니다.';
+            btn.disabled = false;
+            return;
+        }
+        location.reload();
+    })
+    .catch(function() {
+        errEl.textContent = '요청 중 오류가 발생했습니다.';
+        btn.disabled = false;
+    });
+}
+
+document.addEventListener('DOMContentLoaded', toggleNewUserFields);
 </script>
 {% endblock %}

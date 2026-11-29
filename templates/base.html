@@ -85,6 +85,7 @@
                 {% if 'admin' not in menu_hidden %}
                 <a href="/audit" data-code="SY1010" class="sidebar-link{% if request.url.path.startswith('/audit') %} active{% endif %}"><span>감사 로그</span></a>
                 <a href="/users" data-code="SY1011" class="sidebar-link{% if request.url.path.startswith('/users') %} active{% endif %}"><span>사용자 관리</span></a>
+                <a href="/settings" data-code="SY1014" class="sidebar-link{% if request.url.path == '/settings' %} active{% endif %}"><span>프로그램 설정</span></a>
                 <a href="/settings/backup" data-code="SY1012" class="sidebar-link{% if request.url.path.startswith('/settings/backup') %} active{% endif %}"><span>백업</span></a>
                 {% endif %}
             </div>
@@ -150,6 +151,9 @@
         </a>
         <a href="/users" data-code="SY1011" data-short="사용자" class="sidebar-link{% if request.url.path.startswith('/users') %} active{% endif %}">
             <span>사용자 관리</span>
+        </a>
+        <a href="/settings" data-code="SY1014" data-short="설정" class="sidebar-link{% if request.url.path == '/settings' %} active{% endif %}">
+            <span>프로그램 설정</span>
         </a>
         {% endif %}
 
