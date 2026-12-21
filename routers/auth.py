@@ -8,7 +8,7 @@ from core import audit
 from core.books import book_of
 
 from fastapi import APIRouter, Form, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
 from core.db import get_sqlite
 from core.deps import check_login, retired, templates
 
@@ -17,6 +17,53 @@ router = APIRouter()
 LOCK_FAILS = 5
 LOCK_WINDOW = 10  # 분
 LOCK_MIN = 30  # 분
+
+
+@router.get("/robots.txt", response_class=PlainTextResponse)
+async def robots_txt(request: Request):
+    host = request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc
+    scheme = request.headers.get("x-forwarded-proto") or request.url.scheme
+    base_url = f"{scheme}://{host}".rstrip("/")
+    content = (
+        "User-agent: *\n"
+        "Allow: /\n"
+        "Allow: /login\n"
+        "Allow: /signup\n"
+        "Allow: /terms\n"
+        "Allow: /privacy\n"
+        "Disallow: /api/\n"
+        "Disallow: /chat/\n"
+        "Disallow: /settings/\n"
+        "Disallow: /files/\n"
+        "Disallow: /users\n"
+        "Disallow: /audit\n"
+        f"\nSitemap: {base_url}/sitemap.xml\n"
+    )
+    return PlainTextResponse(content)
+
+
+@router.get("/sitemap.xml")
+async def sitemap_xml(request: Request):
+    host = request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc
+    scheme = request.headers.get("x-forwarded-proto") or request.url.scheme
+    base_url = f"{scheme}://{host}".rstrip("/")
+    urls = [
+        ("/login", "1.0", "weekly"),
+        ("/signup", "0.6", "monthly"),
+        ("/terms", "0.4", "monthly"),
+        ("/privacy", "0.4", "monthly"),
+    ]
+    items = "".join(
+        f"<url><loc>{base_url}{path}</loc><changefreq>{freq}</changefreq><priority>{prio}</priority></url>"
+        for path, prio, freq in urls
+    )
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+        f"{items}"
+        "</urlset>"
+    )
+    return Response(content=xml, media_type="application/xml")
 
 
 @router.get("/login", response_class=HTMLResponse)
