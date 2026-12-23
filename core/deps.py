@@ -5,7 +5,7 @@ from urllib.parse import urlencode
 
 from fastapi import Request, Depends
 
-log = logging.getLogger("wone.auth")
+log = logging.getLogger("kone.auth")
 from fastapi.templating import Jinja2Templates
 
 from core.csrf import ensure_token, csrf_input_html

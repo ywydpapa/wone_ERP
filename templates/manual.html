@@ -1,72 +1,364 @@
 {% extends "base.html" %}
+
+{% block styles %}
+<style>
+    .manual-sheet {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 28px 32px;
+        margin-bottom: 24px;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+    .manual-sheet-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 2px solid #2563eb;
+        padding-bottom: 10px;
+        margin-bottom: 18px;
+    }
+    .manual-sheet-head h2 {
+        font-size: 18px;
+        font-weight: 800;
+        margin: 0;
+        color: #0f172a;
+    }
+    .manual-page-badge {
+        font-size: 12px;
+        font-weight: 700;
+        color: #2563eb;
+        background: #eff6ff;
+        padding: 3px 10px;
+        border-radius: 999px;
+    }
+    .manual-block {
+        margin-bottom: 16px;
+    }
+    .manual-block h3 {
+        font-size: 14px;
+        font-weight: 700;
+        color: #1e40af;
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .manual-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 12px;
+    }
+    .manual-mini-card {
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 11px 14px;
+        background: #f8fafc;
+        font-size: 12.5px;
+        line-height: 1.55;
+    }
+    .manual-mini-card strong {
+        display: block;
+        color: #0f172a;
+        margin-bottom: 4px;
+        font-size: 13px;
+    }
+    .manual-compact-table {
+        font-size: 12.5px;
+        margin-bottom: 0;
+    }
+    .manual-compact-table th {
+        width: 140px;
+        background: #f8fafc;
+        font-weight: 700;
+    }
+    .manual-flow-line {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        font-size: 12.5px;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 9px 12px;
+        margin-bottom: 8px;
+    }
+    .manual-flow-line .flow-tag {
+        font-weight: 700;
+        color: #1e40af;
+        min-width: 95px;
+    }
+    body.dark .manual-sheet {
+        background: #1e293b;
+        border-color: #334155;
+        color: #e2e8f0;
+    }
+    body.dark .manual-sheet-head h2,
+    body.dark .manual-mini-card strong {
+        color: #f1f5f9;
+    }
+    body.dark .manual-mini-card,
+    body.dark .manual-flow-line,
+    body.dark .manual-compact-table th {
+        background: #0f172a;
+        border-color: #334155;
+        color: #e2e8f0;
+    }
+    @media print {
+        .sidebar, .topbar, .page-toolbar, .manual-mode-bar, .a11y-widget {
+            display: none !important;
+        }
+        .main-wrap, .content-area, .container {
+            margin: 0 !important;
+            padding: 0 !important;
+            width: 100% !important;
+            max-width: 100% !important;
+        }
+        .manual-sheet {
+            box-shadow: none;
+            border: none;
+            padding: 8mm 6mm;
+            margin: 0;
+            page-break-after: always;
+        }
+        .manual-sheet:last-child {
+            page-break-after: auto;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block toolbar_actions %}
+<div class="d-flex gap-2">
+    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="window.print()">
+        <i class="fas fa-print me-1"></i>2페이지 인쇄 / PDF 저장
+    </button>
+</div>
+{% endblock %}
+
 {% block content %}
 <div class="container pb-5 manual">
-    <div class="manual-layout">
-        <nav class="manual-nav" aria-label="매뉴얼 목차">
-            <input type="search" id="manualQ" class="form-control form-control-sm" placeholder="화면 이름 검색" aria-label="화면 이름 검색">
-            {% for g in groups %}
-            <div class="mn-group">
-                <a href="#m-{{ g.id }}" class="mn-group-title">{{ g.group }}</a>
-                {% for s in g.sections %}
-                <details class="mn-sec">
-                    <summary>{{ s.name }}<span class="mn-cnt">{{ s.pages|length }}</span></summary>
-                    <ul>{% for p in s.pages %}<li><a href="#{{ p.anchor }}">{{ p.title }}</a></li>{% endfor %}</ul>
-                </details>
-                {% endfor %}
-            </div>
-            {% endfor %}
-            <p class="mn-empty text-muted small" id="manualEmpty" hidden>검색 결과가 없습니다.</p>
-        </nav>
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3 manual-mode-bar">
+        <div class="btn-group btn-group-sm" role="tablist">
+            <button type="button" class="btn btn-primary" id="btnSummaryMode" onclick="switchManualMode('summary')">
+                <i class="fas fa-book-open me-1"></i>2페이지 핵심 요약 매뉴얼
+            </button>
+            <button type="button" class="btn btn-outline-primary" id="btnDetailMode" onclick="switchManualMode('detail')">
+                <i class="fas fa-list-ul me-1"></i>전체 화면별 상세 도움말
+            </button>
+        </div>
+        <span class="text-muted small">각 업무 화면에서 <code>F1</code> 키를 누르면 해당 화면의 상세 도움말이 바로 열립니다.</span>
+    </div>
 
-        <div class="manual-body">
-            {% for g in groups %}
-            <h2 class="manual-group" id="m-{{ g.id }}">{{ g.group }}</h2>
-            {% if g.flow %}
-            <div class="content-card manual-flow">
-                <div class="card-title">업무 흐름</div>
-                <ol>{% for s in g.flow %}<li>{{ s }}</li>{% endfor %}</ol>
+    <!-- 2페이지 핵심 요약 매뉴얼 -->
+    <div id="manualSummaryView">
+        <!-- PAGE 1 -->
+        <section class="manual-sheet">
+            <div class="manual-sheet-head">
+                <h2>코리아웰페어넘버원 (KONE ERP) 사용자 매뉴얼</h2>
+                <span class="manual-page-badge">1 / 2 페이지 · 시작하기 &amp; 주요 기능</span>
             </div>
-            {% endif %}
-            {% for s in g.sections %}
-            <h3 class="manual-sec">{{ g.group }} &gt; {{ s.name }}</h3>
-            {% for p in s.pages %}
-            <div class="content-card manual-page" id="{{ p.anchor }}">
-                <div class="card-title">{{ p.title }}</div>
-                <p class="manual-path">{{ g.group }} &gt; {{ s.name }} &gt; {{ p.title }}{% if p.path.startswith('/') %} <code>{{ p.path }}</code>{% endif %}</p>
-                <p>{{ p.purpose }}</p>
-                {% if p.steps %}
-                <h3>처리 순서</h3>
-                <ol>{% for st in p.steps %}<li>{{ st }}</li>{% endfor %}</ol>
-                {% endif %}
-                {% if p.fields %}
-                <h3>입력 항목</h3>
-                <table class="table table-sm manual-fields">
-                    <thead><tr><th scope="col">항목</th><th scope="col">필수</th><th scope="col">설명</th></tr></thead>
-                    <tbody>
-                    {% for f in p.fields %}<tr><td>{{ f.label }}</td><td>{% if f.required %}필수{% endif %}</td><td>{{ f.detail or f.desc }}{% if f.options %}<ul class="help-opts">{% for o in f.options %}<li><b>{{ o.label }}</b> {{ o.detail or o.desc }}</li>{% endfor %}</ul>{% endif %}</td></tr>{% endfor %}
-                    </tbody>
-                </table>
-                {% endif %}
-                {% if p.buttons %}
-                <h3>버튼</h3>
-                <dl>{% for b in p.buttons %}<dt>{{ b.label }}</dt><dd>{{ b.detail or b.desc }}</dd>{% endfor %}</dl>
-                {% endif %}
-                {% if p.notes %}
-                <h3>주의사항</h3>
-                <ul>{% for n in p.notes %}<li>{{ n }}</li>{% endfor %}</ul>
-                {% endif %}
-                {% if p.related %}
-                <h3>연결 메뉴</h3>
-                <ul>{% for r in p.related %}<li><a href="{{ r }}">{{ help_pages[r].title }}</a></li>{% endfor %}</ul>
-                {% endif %}
+
+            <div class="manual-block">
+                <h3><i class="fas fa-desktop"></i>1. 로그인 및 화면 구성</h3>
+                <div class="manual-grid">
+                    <div class="manual-mini-card">
+                        <strong>로그인 및 보안 접속</strong>
+                        아이디/비밀번호로 로그인합니다. 비밀번호 5회 연속 오류 시 30분간 계정이 잠기며, 30분간 미사용 시 자동 로그아웃됩니다.
+                    </div>
+                    <div class="manual-mini-card">
+                        <strong>좌측 메뉴 &amp; 빠른 이동</strong>
+                        상단 <b>메뉴 검색(<code>Ctrl+K</code>)</b>으로 메뉴명·코드(예: <code>FI</code>, <code>HR</code>)를 즉시 찾을 수 있으며, 자주 쓰는 메뉴는 즐겨찾기에 등록할 수 있습니다.
+                    </div>
+                    <div class="manual-mini-card">
+                        <strong>상단바 편의 기능</strong>
+                        탭 작업창(멀티태스킹), 화면 설정(어두운 화면·고대비·큰 글씨·음성 읽기), <b>팀 채팅</b>, <b>쪽지함</b>, <b>알림</b>, <b>도움말(<code>F1</code>)</b>을 바로 실행합니다.
+                    </div>
+                </div>
             </div>
-            {% endfor %}
-            {% endfor %}
-            {% endfor %}
-            <p class="manual-hint text-muted">왼쪽 목차에서 화면을 고르면 해당 화면 설명만 표시됩니다. 화면에서 F1 키를 누르면 그 화면 도움말이 바로 열립니다.</p>
-            <div class="manual-pager">
-                <a id="mpPrev" class="btn btn-outline-secondary"></a>
-                <a id="mpNext" class="btn btn-outline-secondary"></a>
+
+            <div class="manual-block">
+                <h3><i class="fas fa-users"></i>2. 역할별 핵심 메뉴 안내</h3>
+                <div class="table-responsive">
+                    <table class="table table-bordered table-sm manual-compact-table">
+                        <tbody>
+                            <tr>
+                                <th>운영팀<br><span class="text-muted fw-normal">(플랫폼 관리자)</span></th>
+                                <td>고객사 등록·관리, 업무 요청 배분, 월간 리포트, 반출 템플릿·이력, 커뮤니티, 전체 사용자·권한·시스템 설정 및 DB 백업</td>
+                            </tr>
+                            <tr>
+                                <th>고객사 관리자<br><span class="text-muted fw-normal">(인사 · 업무 담당)</span></th>
+                                <td>소속 근로자 인사·근태·평가·증명서·근로계약 관리, 업무 요청 등록, 회계·구매·재고·영업 전표 처리, 전자결재 및 회사 설정</td>
+                            </tr>
+                            <tr>
+                                <th>근로자<br><span class="text-muted fw-normal">(일반 사용자)</span></th>
+                                <td>배정된 <b>내 업무</b> 수행 및 산출물 제출, <b>일정</b> 확인, <b>마이페이지</b>(출퇴근·휴가 신청·급여명세서 조회), <b>근로계약서</b> 서명·확인</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="manual-block mb-0">
+                <h3><i class="fas fa-comments"></i>3. 소통 및 콘텐츠 제작 기능</h3>
+                <div class="manual-grid">
+                    <div class="manual-mini-card">
+                        <strong>팀 채팅 (<code>/chat</code>)</strong>
+                        같은 회사 구성원 및 운영팀과 <b>1:1 대화</b> 및 <b>그룹 채팅</b>을 할 수 있습니다. 입력창 클립 버튼, 드래그 앤 드롭, <code>Ctrl+V</code>로 <b>이미지·PDF·문서(최대 10MB)</b>를 전송하며, 대화방 숨기기·삭제를 지원합니다.
+                    </div>
+                    <div class="manual-mini-card">
+                        <strong>카드뉴스 · 배너 제작</strong>
+                        좌측 <b>콘텐츠</b> 메뉴에서 비율·프리셋(1:1, 1200×400 등)을 선택해 텍스트·도형·배경·이미지를 편집하고 PNG/JPG 이미지로 즉시 다운로드할 수 있습니다.
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PAGE 2 -->
+        <section class="manual-sheet">
+            <div class="manual-sheet-head">
+                <h2>코리아웰페어넘버원 (KONE ERP) 핵심 업무 &amp; 관리자 안내</h2>
+                <span class="manual-page-badge">2 / 2 페이지 · 업무 흐름 &amp; 설정</span>
+            </div>
+
+            <div class="manual-block">
+                <h3><i class="fas fa-arrows-rotate"></i>4. 주요 업무 처리 흐름</h3>
+                <div class="manual-flow-line">
+                    <span class="flow-tag">인사 · 급여</span>
+                    <span>직원 등록·근로계약 &rarr; 출퇴근·연차 관리 &rarr; 근태 마감 &rarr; 급여대장 산출·확정 &rarr; 명세서 발급·이체</span>
+                </div>
+                <div class="manual-flow-line">
+                    <span class="flow-tag">업무 · 산출물</span>
+                    <span>업무 요청 등록 &rarr; 작업자 배정 &rarr; 작업일지 작성·산출물 업로드 &rarr; 담당자 검수 완료 &rarr; 월간 리포트</span>
+                </div>
+                <div class="manual-flow-line">
+                    <span class="flow-tag">구매 · 재고 · 영업</span>
+                    <span>구매요청(PR) &rarr; 견적(RFQ)·발주(PO) &rarr; 입고검수(GR)·재고이동 / 견적 &rarr; 수주 &rarr; 출고·정산</span>
+                </div>
+                <div class="manual-flow-line mb-0">
+                    <span class="flow-tag">회계 · 자금</span>
+                    <span>일반·간편 전표 입력 &rarr; 전자결재 승인 &rarr; 거래처 원장·재무제표·세금계산서 &rarr; 회계 월마감</span>
+                </div>
+            </div>
+
+            <div class="manual-block">
+                <h3><i class="fas fa-file-signature"></i>5. 전자결재 및 기본 결재선</h3>
+                <div class="manual-grid">
+                    <div class="manual-mini-card">
+                        <strong>기안 및 결재 처리</strong>
+                        <b>결재 기안(<code>/draft_doc</code>)</b>에서 문서를 상신하고, <b>결재 문서함(<code>/approvals</code>)</b>에서 미결·진행·완료·참조 문서를 조회해 승인·반려·전결 처리합니다.
+                    </div>
+                    <div class="manual-mini-card">
+                        <strong>기본 결재선 &amp; 대결자</strong>
+                        <b>기본 결재선(<code>/approval-lines</code>)</b>에서 양식별 결재자를 미리 지정하고, 부재 시 <b>대결자 관리(<code>/approval-deputies</code>)</b>로 대리 결재자를 설정할 수 있습니다.
+                    </div>
+                </div>
+            </div>
+
+            <div class="manual-block">
+                <h3><i class="fas fa-sliders"></i>6. 관리자 전용 설정 및 권한 관리</h3>
+                <div class="table-responsive">
+                    <table class="table table-bordered table-sm manual-compact-table">
+                        <tbody>
+                            <tr>
+                                <th>프로그램 설정<br><code>/settings</code></th>
+                                <td>결재선 정책(전결·대결·알림), 팀 채팅·파일 첨부 용량·메시지 수신 설정, 회사 표시명·통화·날짜 형식, 데이터 반출·보안 정책 관리</td>
+                            </tr>
+                            <tr>
+                                <th>사용자 · 권한<br><code>/users</code></th>
+                                <td><b>사용자 추가·삭제</b>, 역할/담당 구분 변경, 메뉴 그룹별(업무·회계·인사·구매·영업·관리) <b>없음/조회/편집</b> 권한 할당, 계정 잠금 해제·강제 로그아웃</td>
+                            </tr>
+                            <tr>
+                                <th>감사 · 백업</th>
+                                <td><b>감사 로그(<code>/audit</code>)</b>에서 로그인·결재·권한·설정 변경 이력을 조회하고, 운영팀은 <b>DB 백업(<code>/settings/backup</code>)</b>으로 스냅샷을 관리합니다.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="manual-block mb-0">
+                <h3><i class="fas fa-keyboard"></i>7. 단축키 및 보안 수칙</h3>
+                <div class="manual-mini-card">
+                    <b><code>Ctrl + K</code></b> 메뉴 빠른 검색 &nbsp;|&nbsp;
+                    <b><code>F1</code></b> 현재 화면 상세 도움말 &nbsp;|&nbsp;
+                    <b><code>Enter</code> / <code>Shift+Enter</code></b> 채팅 전송 및 줄바꿈 &nbsp;|&nbsp;
+                    공용 PC 사용 후 반드시 우측 상단 계정 메뉴에서 <b>로그아웃</b> 해 주세요.
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- 기존 전체 화면별 상세 도움말 (필요 시 전환) -->
+    <div id="manualDetailView" class="d-none">
+        <div class="manual-layout">
+            <nav class="manual-nav" aria-label="매뉴얼 목차">
+                <input type="search" id="manualQ" class="form-control form-control-sm" placeholder="화면 이름 검색" aria-label="화면 이름 검색">
+                {% for g in groups %}
+                <div class="mn-group">
+                    <a href="#m-{{ g.id }}" class="mn-group-title">{{ g.group }}</a>
+                    {% for s in g.sections %}
+                    <details class="mn-sec">
+                        <summary>{{ s.name }}<span class="mn-cnt">{{ s.pages|length }}</span></summary>
+                        <ul>{% for p in s.pages %}<li><a href="#{{ p.anchor }}">{{ p.title }}</a></li>{% endfor %}</ul>
+                    </details>
+                    {% endfor %}
+                </div>
+                {% endfor %}
+                <p class="mn-empty text-muted small" id="manualEmpty" hidden>검색 결과가 없습니다.</p>
+            </nav>
+
+            <div class="manual-body">
+                {% for g in groups %}
+                <h2 class="manual-group" id="m-{{ g.id }}">{{ g.group }}</h2>
+                {% if g.flow %}
+                <div class="content-card manual-flow">
+                    <div class="card-title">업무 흐름</div>
+                    <ol>{% for s in g.flow %}<li>{{ s }}</li>{% endfor %}</ol>
+                </div>
+                {% endif %}
+                {% for s in g.sections %}
+                <h3 class="manual-sec">{{ g.group }} &gt; {{ s.name }}</h3>
+                {% for p in s.pages %}
+                <div class="content-card manual-page" id="{{ p.anchor }}">
+                    <div class="card-title">{{ p.title }}</div>
+                    <p class="manual-path">{{ g.group }} &gt; {{ s.name }} &gt; {{ p.title }}{% if p.path.startswith('/') %} <code>{{ p.path }}</code>{% endif %}</p>
+                    <p>{{ p.purpose }}</p>
+                    {% if p.steps %}
+                    <h3>처리 순서</h3>
+                    <ol>{% for st in p.steps %}<li>{{ st }}</li>{% endfor %}</ol>
+                    {% endif %}
+                    {% if p.fields %}
+                    <h3>입력 항목</h3>
+                    <table class="table table-sm manual-fields">
+                        <thead><tr><th scope="col">항목</th><th scope="col">필수</th><th scope="col">설명</th></tr></thead>
+                        <tbody>
+                        {% for f in p.fields %}<tr><td>{{ f.label }}</td><td>{% if f.required %}필수{% endif %}</td><td>{{ f.detail or f.desc }}{% if f.options %}<ul class="help-opts">{% for o in f.options %}<li><b>{{ o.label }}</b> {{ o.detail or o.desc }}</li>{% endfor %}</ul>{% endif %}</td></tr>{% endfor %}
+                        </tbody>
+                    </table>
+                    {% endif %}
+                    {% if p.buttons %}
+                    <h3>버튼</h3>
+                    <dl>{% for b in p.buttons %}<dt>{{ b.label }}</dt><dd>{{ b.detail or b.desc }}</dd>{% endfor %}</dl>
+                    {% endif %}
+                    {% if p.notes %}
+                    <h3>주의사항</h3>
+                    <ul>{% for n in p.notes %}<li>{{ n }}</li>{% endfor %}</ul>
+                    {% endif %}
+                    {% if p.related %}
+                    <h3>연결 메뉴</h3>
+                    <ul>{% for r in p.related %}<li><a href="{{ r }}">{{ help_pages[r].title }}</a></li>{% endfor %}</ul>
+                    {% endif %}
+                </div>
+                {% endfor %}
+                {% endfor %}
+                {% endfor %}
+                <p class="manual-hint text-muted">왼쪽 목차에서 화면을 고르면 해당 화면 설명만 표시됩니다. 화면에서 F1 키를 누르면 그 화면 도움말이 바로 열립니다.</p>
+                <div class="manual-pager">
+                    <a id="mpPrev" class="btn btn-outline-secondary"></a>
+                    <a id="mpNext" class="btn btn-outline-secondary"></a>
+                </div>
             </div>
         </div>
     </div>
@@ -75,6 +367,14 @@
 
 {% block scripts %}
 <script>
+function switchManualMode(mode) {
+    var isSummary = mode === 'summary';
+    document.getElementById('manualSummaryView').classList.toggle('d-none', !isSummary);
+    document.getElementById('manualDetailView').classList.toggle('d-none', isSummary);
+    document.getElementById('btnSummaryMode').className = isSummary ? 'btn btn-primary' : 'btn btn-outline-primary';
+    document.getElementById('btnDetailMode').className = !isSummary ? 'btn btn-primary' : 'btn btn-outline-primary';
+}
+
 (function() {
     var nav = document.querySelector('.manual-nav');
     var body = document.querySelector('.manual-body');
@@ -90,11 +390,11 @@
         el.textContent = (el.id === 'mpPrev' ? '< ' : '') + page.querySelector('.card-title').textContent + (el.id === 'mpNext' ? ' >' : '');
     }
 
-    // 화면 설명은 한 번에 하나만 표시. 해시 없으면 업무 흐름 첫 화면
     function route() {
         var id = location.hash.slice(1);
         var page = id ? document.getElementById(id) : null;
         var idx = pages.indexOf(page);
+        if (idx >= 0) switchManualMode('detail');
         body.classList.toggle('mb-single', idx >= 0);
         pages.forEach(function(p) { p.classList.toggle('on', p === page); });
         if (cur) cur.classList.remove('active');

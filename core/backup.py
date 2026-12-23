@@ -23,7 +23,7 @@ def _dump_mariadb_python(dest_path):
     )
     with conn.cursor() as cur, open(dest_path, "w", encoding="utf-8") as f:
         f.write("-- ====================================================================\n")
-        f.write(f"-- WONE ERP MariaDB Backup Dump\n")
+        f.write(f"-- KONE ERP MariaDB Backup Dump\n")
         f.write(f"-- Dump Date: {now_kst().strftime('%Y-%m-%d %H:%M:%S')}\n")
         f.write(f"-- Database: {DB_NAME}\n")
         f.write("-- ====================================================================\n\n")

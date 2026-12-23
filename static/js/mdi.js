@@ -261,13 +261,13 @@
         if (!doc || !doc.body) return;
         t.url = t.frame.contentWindow.location.pathname + t.frame.contentWindow.location.search;
         var h1 = doc.querySelector('.page-toolbar h1');
-        var title = (h1 && h1.textContent.replace(/\[[A-Z]{2}\d{4}\]$/, '').trim()) || (doc.title !== 'WONE ERP' && doc.title) || t.title;
+        var title = (h1 && h1.textContent.replace(/\[[A-Z]{2}\d{4}\]$/, '').trim()) || (doc.title !== 'KONE ERP' && doc.title) || t.title;
         t.title = title;
         t.el.querySelector('.mdi-tab-title').textContent = title;
         t.el.title = title;
         t.frame.title = title;
         if (t === cur) {
-            document.title = title + ' - WONE ERP';
+            document.title = title + ' - KONE ERP';
             mark();
         }
         save();
@@ -297,7 +297,7 @@
         });
         t.el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
         say(t.title + ' 탭');
-        document.title = t.title + ' - WONE ERP';
+        document.title = t.title + ' - KONE ERP';
         var m = menus.find(function(x) { return x.href === t.origin; });
         sbMenu.textContent = m && m.code ? m.code + ' ' + m.name : t.title;
         mark();
@@ -345,7 +345,7 @@
         }
         if (!tabs.length) {
             empty.hidden = false;
-            document.title = '탭 작업창 - WONE ERP';
+            document.title = '탭 작업창 - KONE ERP';
             mark();
         }
         save();

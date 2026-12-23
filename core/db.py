@@ -11,7 +11,7 @@ try:
 except ImportError:
     pass
 
-log = logging.getLogger("wone.db")
+log = logging.getLogger("kone.db")
 
 DB_ENGINE = os.getenv("DB_ENGINE", "sqlite").lower()
 DB_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "erp.db")

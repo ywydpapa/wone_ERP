@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ project.title if project else '배너 편집기' }} - WONE ERP</title>
+    <title>{{ project.title if project else '배너 편집기' }} - 코리아웰페어넘버원 | KONE ERP</title>
     <meta name="csrf-token" content="{{ csrf_token }}">
     <link rel="icon" type="image/svg+xml" href="/static/img/logo-icon.svg">
 
@@ -1054,7 +1054,7 @@
                 setCanvasGradient(['#0f172a', '#1e3a8a']);
 
                 const badge = new fabric.Rect({ left: canvasWidth * 0.08, top: canvasHeight * 0.2, width: 110, height: 26, rx: 6, ry: 6, fill: '#3b82f6' });
-                const badgeTxt = new fabric.Text('WONE ERP', { left: canvasWidth * 0.08 + 18, top: canvasHeight * 0.2 + 5, fontSize: 13, fontWeight: '800', fill: '#ffffff', fontFamily: 'Pretendard Variable' });
+                const badgeTxt = new fabric.Text('KONE ERP', { left: canvasWidth * 0.08 + 18, top: canvasHeight * 0.2 + 5, fontSize: 13, fontWeight: '800', fill: '#ffffff', fontFamily: 'Pretendard Variable' });
 
                 const title = new fabric.IText('2026 차세대 통합 ERP 시스템 오픈', {
                     left: canvasWidth * 0.08, top: canvasHeight * 0.35, fontSize: 38, fontWeight: 'bold', fill: '#ffffff', fontFamily: 'Pretendard Variable'

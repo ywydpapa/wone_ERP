@@ -44,26 +44,33 @@ async def robots_txt(request: Request):
 
 @router.get("/sitemap.xml")
 async def sitemap_xml(request: Request):
+    from html import escape
     host = request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc
     scheme = request.headers.get("x-forwarded-proto") or request.url.scheme
-    base_url = f"{scheme}://{host}".rstrip("/")
+    base_url = escape(f"{scheme}://{host}".rstrip("/"))
+    lastmod = now_kst().strftime("%Y-%m-%d")
     urls = [
         ("/login", "1.0", "weekly"),
         ("/signup", "0.6", "monthly"),
         ("/terms", "0.4", "monthly"),
         ("/privacy", "0.4", "monthly"),
     ]
-    items = "".join(
-        f"<url><loc>{base_url}{path}</loc><changefreq>{freq}</changefreq><priority>{prio}</priority></url>"
+    items = "\n".join(
+        f"  <url>\n"
+        f"    <loc>{base_url}{path}</loc>\n"
+        f"    <lastmod>{lastmod}</lastmod>\n"
+        f"    <changefreq>{freq}</changefreq>\n"
+        f"    <priority>{prio}</priority>\n"
+        f"  </url>"
         for path, prio, freq in urls
     )
     xml = (
-        '<?xml version="1.0" encoding="UTF-8"?>'
-        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
-        f"{items}"
-        "</urlset>"
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        f"{items}\n"
+        "</urlset>\n"
     )
-    return Response(content=xml, media_type="application/xml")
+    return Response(content=xml, media_type="application/xml; charset=utf-8")
 
 
 @router.get("/login", response_class=HTMLResponse)

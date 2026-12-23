@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ project.title if project else '카드뉴스 편집기' }} - WONE</title>
+    <title>{{ project.title if project else '카드뉴스 편집기' }} - 코리아웰페어넘버원 | KONE</title>
     <meta name="csrf-token" content="{{ csrf_token }}">
     <link rel="icon" type="image/svg+xml" href="/static/img/logo-icon.svg">
     <!-- Pretendard & Fonts -->
@@ -730,7 +730,7 @@
                     <div class="cn-grid-2">
                         <div class="cn-template-card" onclick="applyTemplate('cover_blue')">
                             <div class="cn-template-preview" style="background: linear-gradient(135deg, #1e3a8a, #3b82f6); color: white;">
-                                <div style="font-size: 8px; opacity: 0.8; margin-bottom: 4px;">WONE NEWS</div>
+                                <div style="font-size: 8px; opacity: 0.8; margin-bottom: 4px;">KONE NEWS</div>
                                 <div style="font-weight: 800; font-size: 13px; line-height: 1.2;">비즈니스 트렌드 리포트</div>
                             </div>
                             <div class="cn-template-name">비즈니스 표지</div>
@@ -851,7 +851,7 @@
                         <div class="cn-grid-2">
                             <div class="cn-shape-btn" onclick="addPredefinedImage('/static/img/logo.svg')">
                                 <img src="/static/img/logo-icon.svg" style="height: 28px;" alt="Logo">
-                                <span>WONE 로고</span>
+                                <span>KONE 로고</span>
                             </div>
                             <div class="cn-shape-btn" onclick="addEmoji('💡')">
                                 <span style="font-size: 24px;">💡</span>
@@ -1429,7 +1429,7 @@
                 setCanvasGradient('#1e3a8a', '#2563eb');
 
                 // Category Tag
-                const tag = new fabric.Textbox("WONE BUSINESS REPORT", {
+                const tag = new fabric.Textbox("KONE BUSINESS REPORT", {
                     left: 100,
                     top: 180,
                     fontSize: 28,
@@ -1646,7 +1646,7 @@
                     width: w - 200
                 });
 
-                const author = new fabric.Textbox("- WONE ERP 생산성 인사이트 -", {
+                const author = new fabric.Textbox("- KONE ERP 생산성 인사이트 -", {
                     left: 100,
                     top: 600,
                     fontSize: 26,

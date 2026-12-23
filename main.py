@@ -89,7 +89,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="WONE ERP", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None,
+app = FastAPI(title="KONE ERP", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None,
               dependencies=[Depends(check_idle), Depends(check_session), Depends(check_pw_reset), Depends(verify_csrf), Depends(check_perm)])
 
 

@@ -13,9 +13,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="naver-site-verification" content="58546bb1e644e2ba13b29e31105fac15768eea3d" />
-    <title>{{ page_title|default('웹페어넘버원 | WONE ERP') }}</title>
-    <meta name="description" content="웹페어넘버원(WONE ERP) - 장애인 고용 통합관리 시스템" />
-    <meta property="og:site_name" content="웹페어넘버원" />
+    <title>{{ page_title|default('코리아웰페어넘버원 | KONE ERP') }}</title>
+    <meta name="description" content="코리아웰페어넘버원(KONE ERP) - 장애인 고용 통합관리 시스템" />
+    <meta property="og:site_name" content="코리아웰페어넘버원" />
     <meta name="csrf-token" content="{{ csrf_token }}">
     <link rel="icon" type="image/svg+xml" href="/static/img/logo-icon.svg">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
@@ -40,7 +40,7 @@
     <div class="sidebar-brand">
         <a href="/">
             <img src="/static/img/logo-icon.svg" alt="" class="brand-icon">
-            <img src="/static/img/logo.svg" alt="WONE" class="brand-full">
+            <img src="/static/img/logo.svg" alt="KONE" class="brand-full">
         </a>
     </div>
     <nav class="sidebar-nav" aria-label="주 메뉴">
@@ -209,7 +209,7 @@
         <button type="button" class="sidebar-toggle" title="메뉴 접기/펼치기" aria-expanded="true" aria-controls="sidebar" aria-label="메뉴 접기/펼치기">
             <i class="fas fa-bars" aria-hidden="true"></i>
         </button>
-        <div class="topbar-co">{{ request.session.get('co', '') or 'WONE' }}<span class="topbar-sep"></span>회계연도 {{ fy }}</div>
+        <div class="topbar-co">{{ request.session.get('co', '') or 'KONE' }}<span class="topbar-sep"></span>회계연도 {{ fy }}</div>
         <div class="menu-find">
             <input type="search" id="menuFind" class="form-control form-control-sm" placeholder="메뉴코드/메뉴명 (Ctrl+K)" autocomplete="off" aria-label="메뉴 검색" aria-controls="menuFindList">
             <div class="menu-find-list" id="menuFindList" hidden></div>
