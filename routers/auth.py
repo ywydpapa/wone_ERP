@@ -8,7 +8,7 @@ from core import audit
 from core.books import book_of
 
 from fastapi import APIRouter, Form, Request
-from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, RedirectResponse, Response
 from core.db import get_sqlite
 from core.deps import check_login, retired, templates
 
@@ -24,8 +24,7 @@ async def robots_txt(request: Request):
     host = request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc
     scheme = request.headers.get("x-forwarded-proto") or request.url.scheme
     base_url = f"{scheme}://{host}".rstrip("/")
-    content = (
-        "User-agent: *\n"
+    allow_rules = (
         "Allow: /\n"
         "Allow: /login\n"
         "Allow: /signup\n"
@@ -37,9 +36,30 @@ async def robots_txt(request: Request):
         "Disallow: /files/\n"
         "Disallow: /users\n"
         "Disallow: /audit\n"
+    )
+    content = (
+        "# 네이버 (Yeti)\n"
+        "User-agent: Yeti\n"
+        f"{allow_rules}\n"
+        "# 구글 (Googlebot)\n"
+        "User-agent: Googlebot\n"
+        f"{allow_rules}\n"
+        "# 다음/카카오 (Daum / Daumoa)\n"
+        "User-agent: Daum\n"
+        f"{allow_rules}\n"
+        "User-agent: Daumoa\n"
+        f"{allow_rules}\n"
+        "# 그 외 모든 검색 로봇 차단\n"
+        "User-agent: *\n"
+        "Disallow: /\n"
         f"\nSitemap: {base_url}/sitemap.xml\n"
     )
     return PlainTextResponse(content)
+
+
+@router.get("/favicon.ico")
+async def favicon():
+    return FileResponse("static/img/favicon.svg", media_type="image/svg+xml")
 
 
 @router.get("/sitemap.xml")
